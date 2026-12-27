@@ -8,8 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModel
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModelStore
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -24,9 +24,9 @@ sealed interface TranscriptState {
 
 /** Transcribes one audio file at a time: the last one passed to [transcribe]. */
 class TranscriptViewModel(application: Application) : AndroidViewModel(application) {
-    private val modelStore = WhisperModelStore(application)
+    private val modelStore = SpeechModelStore(application)
 
-    private var model: WhisperModel? = null
+    private var model: SpeechModel? = null
     private var transcriber: AudioTranscriber? = null
     private var audioId: String? = null
     private var audio: Uri? = null
@@ -43,7 +43,7 @@ class TranscriptViewModel(application: Application) : AndroidViewModel(applicati
      * Uses [model], which must have been downloaded. If it is null, stops and frees the memory.
      * Does nothing if neither the audio nor the model changed.
      */
-    fun transcribe(id: String, audio: Uri, model: WhisperModel?) {
+    fun transcribe(id: String, audio: Uri, model: SpeechModel?) {
         if (id == audioId && model == this.model) return
         audioId = id
         this.audio = audio

@@ -10,7 +10,7 @@ sealed interface ModelChoice {
 
     /** The user doesn't want audio to be turned into text. */
     data object Off : ModelChoice
-    data class Use(val model: WhisperModel) : ModelChoice
+    data class Use(val model: SpeechModel) : ModelChoice
 }
 
 /** Remembers the choice across restarts. */
@@ -21,7 +21,7 @@ class ModelChoiceStore(context: Context) {
     fun load(): ModelChoice {
         val saved = preferences.getString(KEY_MODEL, null)
         if (saved == OFF) return ModelChoice.Off
-        val model = WhisperModel.entries.firstOrNull { it.name == saved }
+        val model = SpeechModel.entries.firstOrNull { it.name == saved }
         return if (model != null) ModelChoice.Use(model) else ModelChoice.Undecided
     }
 

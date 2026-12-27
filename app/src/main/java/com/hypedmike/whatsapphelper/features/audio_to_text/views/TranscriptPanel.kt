@@ -33,7 +33,7 @@ import com.hypedmike.whatsapphelper.features.audio_to_text.ModelStatus
 import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.audio_to_text.TranscriptState
 import com.hypedmike.whatsapphelper.features.audio_to_text.data.ModelChoice
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModel
 import com.hypedmike.whatsapphelper.ui.theme.WhatsappHelperTheme
 import kotlinx.coroutines.launch
 
@@ -117,7 +117,7 @@ private fun ChangeModelButton(onClick: () -> Unit) {
 
 @Composable
 private fun NotDownloaded(
-    model: WhisperModel,
+    model: SpeechModel,
     hasFailed: Boolean,
     onDownload: () -> Unit,
     onChangeModel: () -> Unit

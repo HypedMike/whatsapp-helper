@@ -21,40 +21,46 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.hypedmike.whatsapphelper.R
 import com.hypedmike.whatsapphelper.features.audio_to_text.ModelStatus
 import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.audio_to_text.data.ModelChoice
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModel
 
 @get:StringRes
-internal val WhisperModel.nameRes: Int
+internal val SpeechModel.nameRes: Int
     get() = when (this) {
-        WhisperModel.TINY -> R.string.speech_model_tiny
-        WhisperModel.BASE -> R.string.speech_model_base
-        WhisperModel.SMALL -> R.string.speech_model_small
+        SpeechModel.ITALIAN -> R.string.language_italian
+        SpeechModel.ENGLISH -> R.string.language_english
+        SpeechModel.TINY -> R.string.speech_model_tiny
+        SpeechModel.BASE -> R.string.speech_model_base
+        SpeechModel.SMALL -> R.string.speech_model_small
     }
 
 @get:StringRes
-private val WhisperModel.descriptionRes: Int
+private val SpeechModel.descriptionRes: Int?
     get() = when (this) {
-        WhisperModel.TINY -> R.string.speech_model_tiny_description
-        WhisperModel.BASE -> R.string.speech_model_base_description
-        WhisperModel.SMALL -> R.string.speech_model_small_description
+        SpeechModel.TINY -> R.string.speech_model_tiny_description
+        SpeechModel.BASE -> R.string.speech_model_base_description
+        SpeechModel.SMALL -> R.string.speech_model_small_description
+        else -> null // The name of the language says it all.
     }
 
 @Composable
-internal fun WhisperModel.displaySize(): String =
+internal fun SpeechModel.displaySize(): String =
     Formatter.formatShortFileSize(LocalContext.current, size)
 
-/** Lets the user choose a model or none, and delete the downloaded ones. */
+/** Lets the user choose the model to use or none, and delete the downloaded ones. */
 @Composable
 fun SpeechModelDialog(models: SpeechModelsViewModel, onDismiss: () -> Unit) {
-    var toDelete by rememberSaveable { mutableStateOf<WhisperModel?>(null) }
+    var toDelete by rememberSaveable { mutableStateOf<SpeechModel?>(null) }
     // Null means off.
     var selected by rememberSaveable {
         mutableStateOf((models.choice as? ModelChoice.Use)?.model)
@@ -74,6 +80,25 @@ fun SpeechModelDialog(models: SpeechModelsViewModel, onDismiss: () -> Unit) {
         return
     }
 
+    // The phone's language first, because it is the most likely one.
+    val phoneLanguage = LocalConfiguration.current.locales[0].language
+    val (manyLanguages, oneLanguage) = SpeechModel.entries
+        .sortedByDescending { it.language == phoneLanguage }
+        .partition { it.language == null }
+
+    @Composable
+    fun ModelOption(model: SpeechModel) {
+        val status = models.statusOf(model)
+        Option(
+            name = stringResource(model.nameRes),
+            description = model.descriptionRes?.let { stringResource(it) },
+            status = status?.let { model.statusText(it) },
+            isSelected = selected == model,
+            onSelect = { selected = model },
+            onDelete = { toDelete = model }.takeIf { status.canDelete }
+        )
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.audio_to_text)) },
@@ -90,17 +115,10 @@ fun SpeechModelDialog(models: SpeechModelsViewModel, onDismiss: () -> Unit) {
                         isSelected = selected == null,
                         onSelect = { selected = null }
                     )
-                    WhisperModel.entries.forEach { model ->
-                        val status = models.statusOf(model)
-                        Option(
-                            name = stringResource(model.nameRes),
-                            description = stringResource(model.descriptionRes),
-                            status = status?.let { model.statusText(it) },
-                            isSelected = selected == model,
-                            onSelect = { selected = model },
-                            onDelete = { toDelete = model }.takeIf { status.canDelete }
-                        )
-                    }
+                    SectionTitle(R.string.speech_model_one_language)
+                    oneLanguage.forEach { ModelOption(it) }
+                    SectionTitle(R.string.speech_model_many_languages)
+                    manyLanguages.forEach { ModelOption(it) }
                 }
             }
         },
@@ -131,7 +149,7 @@ private val ModelStatus?.canDelete: Boolean
     get() = this == ModelStatus.Downloaded || (this as? ModelStatus.NotDownloaded)?.hasFiles == true
 
 @Composable
-private fun WhisperModel.statusText(status: ModelStatus): String = when (status) {
+private fun SpeechModel.statusText(status: ModelStatus): String = when (status) {
     is ModelStatus.NotDownloaded -> if (status.hasFiles) {
         stringResource(R.string.speech_model_partly_downloaded, displaySize())
     } else {
@@ -143,9 +161,21 @@ private fun WhisperModel.statusText(status: ModelStatus): String = when (status)
 }
 
 @Composable
+private fun SectionTitle(@StringRes text: Int) {
+    Text(
+        text = stringResource(text),
+        modifier = Modifier
+            .padding(top = 16.dp, bottom = 4.dp)
+            .semantics { heading() },
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+@Composable
 private fun Option(
     name: String,
-    description: String,
+    description: String?,
     isSelected: Boolean,
     onSelect: () -> Unit,
     status: String? = null,
@@ -166,7 +196,9 @@ private fun Option(
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Text(text = description, style = MaterialTheme.typography.bodyMedium)
+                if (description != null) {
+                    Text(text = description, style = MaterialTheme.typography.bodyMedium)
+                }
                 if (status != null) {
                     Text(text = status, style = MaterialTheme.typography.bodySmall)
                 }
@@ -180,7 +212,7 @@ private fun Option(
 
 @Composable
 private fun DeleteDialog(
-    model: WhisperModel,
+    model: SpeechModel,
     isInUse: Boolean,
     onDelete: () -> Unit,
     onDismiss: () -> Unit

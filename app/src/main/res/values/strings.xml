@@ -49,7 +49,7 @@
     <string name="try_again">Try again</string>
     <string name="transcript_not_downloaded">The %s model isn\'t downloaded yet.</string>
     <string name="audio_to_text">Audio to text</string>
-    <string name="speech_model_message">Bigger models make fewer mistakes, but are slower and use more memory. Your audio stays on this phone.</string>
+    <string name="speech_model_message">Download only what you need. Your audio stays on this phone.</string>
     <string name="speech_model_off">Off</string>
     <string name="speech_model_off_description">Don\'t turn audio into text</string>
     <string name="speech_model_tiny">Tiny</string>
@@ -57,7 +57,7 @@
     <string name="speech_model_base">Base</string>
     <string name="speech_model_base_description">Enough to get the gist</string>
     <string name="speech_model_small">Small</string>
-    <string name="speech_model_small_description">Most accurate</string>
+    <string name="speech_model_small_description">Fewest mistakes, but slow and needs a lot of memory</string>
     <string name="speech_model_undecided">Not set up</string>
     <string name="speech_model_not_downloaded">not downloaded</string>
     <string name="speech_model_downloading">downloading, %d%%</string>
@@ -73,4 +73,8 @@
     <string name="speech_model_delete_in_use">Audio to text will be turned off. You can download the model again later.</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
+    <string name="speech_model_one_language">One language: fast</string>
+    <string name="speech_model_many_languages">Many languages, recognized automatically</string>
+    <string name="language_italian">Italian</string>
+    <string name="language_english">English</string>
 </resources>

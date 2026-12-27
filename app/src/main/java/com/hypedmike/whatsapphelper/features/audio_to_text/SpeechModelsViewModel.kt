@@ -10,8 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.hypedmike.whatsapphelper.features.audio_to_text.data.ModelChoice
 import com.hypedmike.whatsapphelper.features.audio_to_text.data.ModelChoiceStore
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModel
-import com.hypedmike.whatsapphelper.features.audio_to_text.data.WhisperModelStore
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.data.SpeechModelStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
@@ -28,23 +28,23 @@ sealed interface ModelStatus {
 
 /** The model the user chose. Shared by all screens, so downloads continue when one is closed. */
 class SpeechModelsViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = WhisperModelStore(application)
+    private val store = SpeechModelStore(application)
     private val choiceStore = ModelChoiceStore(application)
     private var download: Job? = null
 
     var choice by mutableStateOf(choiceStore.load())
         private set
 
-    private val statuses = mutableStateMapOf<WhisperModel, ModelStatus>()
+    private val statuses = mutableStateMapOf<SpeechModel, ModelStatus>()
 
     /** The chosen model, once it can be used. */
-    val readyModel: WhisperModel?
+    val readyModel: SpeechModel?
         get() = (choice as? ModelChoice.Use)?.model
             ?.takeIf { statuses[it] == ModelStatus.Downloaded }
 
     init {
         viewModelScope.launch {
-            for (model in WhisperModel.entries) {
+            for (model in SpeechModel.entries) {
                 val status = readStatus(model)
                 // A download may have been started meanwhile.
                 if (model !in statuses) statuses[model] = status
@@ -53,10 +53,10 @@ class SpeechModelsViewModel(application: Application) : AndroidViewModel(applica
     }
 
     /** Null until it is known. */
-    fun statusOf(model: WhisperModel): ModelStatus? = statuses[model]
+    fun statusOf(model: SpeechModel): ModelStatus? = statuses[model]
 
     /** Uses [model] from now on, downloading it if needed. Stops the download of any other. */
-    fun use(model: WhisperModel) {
+    fun use(model: SpeechModel) {
         saveChoice(ModelChoice.Use(model))
         if (statuses[model] is ModelStatus.Downloading) return
         val previous = download
@@ -73,7 +73,7 @@ class SpeechModelsViewModel(application: Application) : AndroidViewModel(applica
     }
 
     /** Also turns the feature off if [model] is the chosen one. */
-    fun delete(model: WhisperModel) {
+    fun delete(model: SpeechModel) {
         if (choice == ModelChoice.Use(model)) turnOff()
         viewModelScope.launch {
             try {
@@ -86,7 +86,7 @@ class SpeechModelsViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    private suspend fun download(model: WhisperModel) {
+    private suspend fun download(model: SpeechModel) {
         if (store.isDownloaded(model)) {
             statuses[model] = ModelStatus.Downloaded
             return
@@ -106,7 +106,7 @@ class SpeechModelsViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    private suspend fun readStatus(model: WhisperModel): ModelStatus =
+    private suspend fun readStatus(model: SpeechModel): ModelStatus =
         if (store.isDownloaded(model)) {
             ModelStatus.Downloaded
         } else {

@@ -13,7 +13,7 @@ Saves incoming WhatsApp messages from their notifications and marks the ones tha
 Choose a folder, and the app finds the audio, images and videos in it and its subfolders, then groups them by type and day.
 
 - Play audio files, including voice notes, in the app. Images and videos are only listed.
-- Read what is said in an audio file while it plays, and copy the text. Italian is expected.
+- Read what is said in an audio file while it plays, and copy the text.
 - Sort by latest or oldest first.
 - Open media from the last 7 days straight from the home screen.
 
@@ -34,13 +34,14 @@ To update, install a newer APK over the existing app.
 
 **Audio to text:** in the Media Visualizer, tap **Audio to text** and choose a speech recognition model. It is downloaded once; after that it works offline.
 
-| Model | Download | Accuracy |
+| Model | Download | Languages |
 | --- | --- | --- |
-| Tiny | 104 MB | Lowest |
-| Base | 161 MB | Enough to get the gist |
-| Small | 375 MB | Highest |
+| English, Italian | 156 MB each | Only that one, but fast |
+| Tiny | 104 MB | Many, with the most mistakes |
+| Base | 161 MB | Many, enough to get the gist |
+| Small | 375 MB | Many, with the fewest mistakes of these three |
 
-You can change or delete the model there at any time, or choose **Off** to not use one.
+You can download several and switch between them. You can change or delete the model there at any time, or choose **Off** to not use one.
 
 ## Limitations
 
@@ -58,7 +59,7 @@ Audio is turned into text on the phone and is never uploaded. The app only uses 
 
 ## Development
 
-Built with Kotlin, Jetpack Compose, Media3 and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), which runs the Whisper model. Open the project in Android Studio, or use the command line with the Android SDK installed:
+Built with Kotlin, Jetpack Compose, Media3 and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), which runs the speech recognition models: [Kroko](https://huggingface.co/Banafo/Kroko-ASR) (CC BY-SA) for one language and [Whisper](https://github.com/openai/whisper) (MIT) for many. Open the project in Android Studio, or use the command line with the Android SDK installed:
 
 ```sh
 ./gradlew installDebug        # Build and install on a connected device
