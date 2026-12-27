@@ -43,7 +43,7 @@ data class TranscribedSegment(val start: Duration, val end: Duration, val text: 
 class AudioTranscriber(
     context: Context,
     private val modelStore: WhisperModelStore,
-    private val model: WhisperModel = WhisperModel.SMALL,
+    private val model: WhisperModel,
     private val language: SpeechLanguage = SpeechLanguage.ITALIAN
 ) {
     private val decoder = AudioDecoder(context.applicationContext)
@@ -87,9 +87,9 @@ class AudioTranscriber(
         }
     }
 
-    private suspend fun load(): OfflineRecognizer {
+    private suspend fun load(): OfflineRecognizer = modelStore.withFilesOf(model) {
         check(modelStore.isDownloaded(model)) { "The $model model is not downloaded" }
-        return OfflineRecognizer(
+        OfflineRecognizer(
             config = OfflineRecognizerConfig(
                 modelConfig = OfflineModelConfig(
                     whisper = OfflineWhisperModelConfig(

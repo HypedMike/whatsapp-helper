@@ -79,7 +79,7 @@ class FileDownloaderTest {
 
         assertEquals(listOf<String?>("bytes=1000000-"), ranges)
         assertArrayEquals(content, target.readBytes())
-        assertEquals(true, progress.first() > 1_000_000)
+        assertEquals(1_000_000L, progress.first())
     }
 
     @Test

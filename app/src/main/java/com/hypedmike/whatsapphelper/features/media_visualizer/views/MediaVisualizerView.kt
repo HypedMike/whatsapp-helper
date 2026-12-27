@@ -17,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.hypedmike.whatsapphelper.R
+import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.views.SpeechModelSetting
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaState
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaType
@@ -27,6 +29,7 @@ import com.hypedmike.whatsapphelper.ui.theme.WhatsappHelperTheme
 @Composable
 fun MediaVisualizerView(
     viewModel: MediaVisualizerViewModel,
+    speechModels: SpeechModelsViewModel,
     onOpenType: (MediaType) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -43,6 +46,7 @@ fun MediaVisualizerView(
         state = viewModel.state,
         onChooseDirectory = { directoryPicker.launch(directory) },
         onOpenType = onOpenType,
+        speechModelSetting = { SpeechModelSetting(speechModels) },
         modifier = modifier
     )
 }
@@ -53,6 +57,7 @@ private fun MediaVisualizerContent(
     state: MediaState,
     onChooseDirectory: () -> Unit,
     onOpenType: (MediaType) -> Unit,
+    speechModelSetting: @Composable () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -88,6 +93,7 @@ private fun MediaVisualizerContent(
                 }
             }
         }
+        speechModelSetting()
     }
 }
 
@@ -99,7 +105,8 @@ fun MediaVisualizerViewPreview() {
             directoryPath = "/storage/emulated/0/DCIM",
             state = MediaState.NotLoaded,
             onChooseDirectory = {},
-            onOpenType = {}
+            onOpenType = {},
+            speechModelSetting = {}
         )
     }
 }

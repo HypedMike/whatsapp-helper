@@ -2,6 +2,7 @@ package com.hypedmike.whatsapphelper.features.audio_to_text.data
 
 import android.content.Context
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -19,14 +20,19 @@ class WhisperModelStore(context: Context) {
         model.files.all { fileOf(model, it).exists() }
     }
 
+    /** Whether [model] takes up space, even if it was only downloaded partially. */
+    suspend fun hasFiles(model: WhisperModel): Boolean = withContext(Dispatchers.IO) {
+        !directoryOf(model).list().isNullOrEmpty()
+    }
+
     /**
      * Downloads what is missing of [model], emitting how much of it is ready, from 0 to 1.
      * If it is interrupted, the next call continues from there.
      *
-     * Needs the INTERNET permission. Fails with an [java.io.IOException].
+     * Needs the INTERNET permission. Fails with an [IOException].
      */
     fun download(model: WhisperModel): Flow<Float> = flow {
-        downloadMutex.withLock {
+        withFilesOf(model) {
             var ready = 0L
             for (file in model.files) {
                 val target = fileOf(model, file)
@@ -41,10 +47,20 @@ class WhisperModelStore(context: Context) {
         }
     }.flowOn(Dispatchers.IO)
 
-    /** Frees the space used by [model]. Release the transcribers that use it first. */
-    suspend fun delete(model: WhisperModel) {
-        withContext(Dispatchers.IO) { directoryOf(model).deleteRecursively() }
+    /** Frees the space used by [model]. A transcriber that has already loaded it keeps working. */
+    suspend fun delete(model: WhisperModel) = withContext(Dispatchers.IO) {
+        withFilesOf(model) {
+            val directory = directoryOf(model)
+            if (!directory.deleteRecursively()) throw IOException("Could not delete $directory")
+        }
     }
+
+    /**
+     * Runs [block] while nothing else downloads, deletes or loads [model]. Loading a model whose
+     * files are missing would close the app.
+     */
+    internal suspend fun <T> withFilesOf(model: WhisperModel, block: suspend () -> T): T =
+        mutexes.getValue(model).withLock { block() }
 
     /** Where [file] is, or will be once it is downloaded. */
     internal fun fileOf(model: WhisperModel, file: ModelFile) = File(directoryOf(model), file.name)
@@ -52,7 +68,7 @@ class WhisperModelStore(context: Context) {
     private fun directoryOf(model: WhisperModel) = File(directory, model.name.lowercase())
 
     private companion object {
-        // Shared by all stores: a cancelled download may still be writing when the next one starts.
-        val downloadMutex = Mutex()
+        // Shared by all stores.
+        val mutexes = WhisperModel.entries.associateWith { Mutex() }
     }
 }

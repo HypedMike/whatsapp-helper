@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.audio_to_text.TranscriptViewModel
 import com.hypedmike.whatsapphelper.features.audio_to_text.views.TranscriptPanel
 import com.hypedmike.whatsapphelper.features.media_visualizer.AudioPlayerViewModel
@@ -36,10 +37,11 @@ fun MediaFilesView(
     sortOrder: SortOrder,
     onToggleSortOrder: () -> Unit,
     uriOf: (MediaFile) -> Uri?,
+    speechModels: SpeechModelsViewModel,
     onOpenFile: (MediaFile) -> Unit
 ) {
     if (type == MediaType.AUDIO) {
-        AudioFiles(state, date, sortOrder, onToggleSortOrder, uriOf)
+        AudioFiles(state, date, sortOrder, onToggleSortOrder, uriOf, speechModels)
     } else {
         MediaFileList(
             state = state,
@@ -59,6 +61,7 @@ private fun AudioFiles(
     sortOrder: SortOrder,
     onToggleSortOrder: () -> Unit,
     uriOf: (MediaFile) -> Uri?,
+    speechModels: SpeechModelsViewModel,
     player: AudioPlayerViewModel = viewModel(),
     transcript: TranscriptViewModel = viewModel()
 ) {
@@ -67,9 +70,11 @@ private fun AudioFiles(
         // Pause when leaving the app, but keep playing when the phone is rotated.
         if (activity?.isChangingConfigurations != true) player.pause()
     }
-    LaunchedEffect(player.file?.documentId) {
+    LaunchedEffect(player.file?.documentId, speechModels.readyModel) {
         player.file?.let { file ->
-            uriOf(file)?.let { transcript.transcribe(file.documentId, it) }
+            uriOf(file)?.let {
+                transcript.transcribe(file.documentId, it, speechModels.readyModel)
+            }
         }
     }
 
@@ -85,11 +90,9 @@ private fun AudioFiles(
                 onClick = { file -> uriOf(file)?.let { player.select(file, it) } }
             )
         }
-        TranscriptPanel(
-            state = transcript.state,
-            onDownloadModel = transcript::downloadModel,
-            onRetry = transcript::retry
-        )
+        if (player.file != null) {
+            TranscriptPanel(speechModels, transcript.state, onRetry = transcript::retry)
+        }
         AudioPlayerBar(player)
     }
 }

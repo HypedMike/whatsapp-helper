@@ -32,7 +32,15 @@ To update, install a newer APK over the existing app.
 
 **Media Visualizer:** tap **Choose directory** and select your WhatsApp media folder, usually `Android/media/com.whatsapp/WhatsApp/Media`.
 
-**Audio to text:** play an audio file and tap **Download**. This gets the speech recognition model (about 375 MB) once; after that it works offline.
+**Audio to text:** in the Media Visualizer, tap **Audio to text** and choose a speech recognition model. It is downloaded once; after that it works offline.
+
+| Model | Download | Accuracy |
+| --- | --- | --- |
+| Tiny | 104 MB | Lowest |
+| Base | 161 MB | Enough to get the gist |
+| Small | 375 MB | Highest |
+
+You can change or delete the model there at any time, or choose **Off** to not use one.
 
 ## Limitations
 

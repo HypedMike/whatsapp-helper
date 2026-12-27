@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.home.views.HomeView
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaFile
@@ -78,6 +79,7 @@ private fun screenTitle(entry: NavBackStackEntry?): String = when (entry?.destin
 @Composable
 fun AppNavigation() {
     val mediaViewModel: MediaVisualizerViewModel = viewModel()
+    val speechModelsViewModel: SpeechModelsViewModel = viewModel()
     // Look for new files every time the app is opened or comes back to the foreground.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.refresh() }
 
@@ -135,6 +137,7 @@ fun AppNavigation() {
             composable(Routes.MEDIA_VISUALIZER) {
                 MediaVisualizerView(
                     viewModel = mediaViewModel,
+                    speechModels = speechModelsViewModel,
                     onOpenType = { type ->
                         navController.navigate(Routes.mediaDays(type)) { launchSingleTop = true }
                     }
@@ -162,6 +165,7 @@ fun AppNavigation() {
                     sortOrder = mediaViewModel.sortOrder,
                     onToggleSortOrder = mediaViewModel::toggleSortOrder,
                     uriOf = mediaViewModel::uriOf,
+                    speechModels = speechModelsViewModel,
                     onOpenFile = { file ->
                         navController.navigate(Routes.mediaFile(file)) { launchSingleTop = true }
                     }

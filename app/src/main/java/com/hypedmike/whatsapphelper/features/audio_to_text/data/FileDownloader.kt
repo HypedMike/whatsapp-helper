@@ -61,6 +61,7 @@ private suspend fun fetch(url: String, part: File, onProgress: suspend (Long) ->
             connection.inputStream.use { input ->
                 var downloaded = if (isContinued) part.length() else 0L
                 var reported = downloaded
+                if (isContinued) onProgress(downloaded)
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
                     currentCoroutineContext().ensureActive()
