@@ -1,0 +1,147 @@
+package com.hypedmike.whatsapphelper
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.hypedmike.whatsapphelper.features.home.views.HomeView
+import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
+import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaType
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaDaysView
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaFilesView
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaVisualizerView
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.titleRes
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.toDisplayDate
+import com.hypedmike.whatsapphelper.features.messages_graveyard.views.MessagesGraveyardView
+import java.time.LocalDate
+
+private object Routes {
+    const val HOME = "home"
+    const val MEDIA_VISUALIZER = "media_visualizer"
+    const val MEDIA_DAYS = "media_visualizer/{type}"
+    const val MEDIA_FILES = "media_visualizer/{type}/{date}"
+    const val MESSAGES_GRAVEYARD = "messages_graveyard"
+
+    fun mediaDays(type: MediaType) = "media_visualizer/${type.name}"
+    fun mediaFiles(type: MediaType, date: LocalDate) = "media_visualizer/${type.name}/$date"
+}
+
+private val NavBackStackEntry.mediaType: MediaType
+    get() = MediaType.valueOf(requireNotNull(arguments?.getString("type")))
+
+private val NavBackStackEntry.date: LocalDate
+    get() = LocalDate.parse(requireNotNull(arguments?.getString("date")))
+
+@Composable
+private fun screenTitle(entry: NavBackStackEntry?): String = when (entry?.destination?.route) {
+    Routes.MEDIA_VISUALIZER -> stringResource(R.string.media_visualizer_title)
+    Routes.MEDIA_DAYS -> stringResource(entry.mediaType.titleRes)
+    Routes.MEDIA_FILES -> entry.date.toDisplayDate()
+    Routes.MESSAGES_GRAVEYARD -> stringResource(R.string.messages_graveyard_title)
+    else -> stringResource(R.string.app_name)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppNavigation() {
+    val mediaViewModel: MediaVisualizerViewModel = viewModel()
+    // Look for new files every time the app is opened or comes back to the foreground.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.refresh() }
+
+    val navController = rememberNavController()
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = currentEntry?.destination?.route
+    val canGoBack = currentRoute != null && currentRoute != Routes.HOME
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(screenTitle(currentEntry)) },
+                navigationIcon = {
+                    if (canGoBack) {
+                        IconButton(onClick = { navController.navigateUp() }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back),
+                                contentDescription = stringResource(R.string.back)
+                            )
+                        }
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = Routes.HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Routes.HOME) {
+                HomeView(
+                    onOpenMediaVisualizer = {
+                        navController.navigate(Routes.MEDIA_VISUALIZER) { launchSingleTop = true }
+                    },
+                    onOpenMessagesGraveyard = {
+                        navController.navigate(Routes.MESSAGES_GRAVEYARD) { launchSingleTop = true }
+                    },
+                    mediaState = mediaViewModel.state,
+                    onOpenMediaFolder = { type, date ->
+                        navController.navigate(Routes.mediaFiles(type, date)) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(Routes.MESSAGES_GRAVEYARD) { MessagesGraveyardView() }
+            composable(Routes.MEDIA_VISUALIZER) {
+                MediaVisualizerView(
+                    viewModel = mediaViewModel,
+                    onOpenType = { type ->
+                        navController.navigate(Routes.mediaDays(type)) { launchSingleTop = true }
+                    }
+                )
+            }
+            composable(Routes.MEDIA_DAYS) { entry ->
+                val type = entry.mediaType
+                MediaDaysView(
+                    state = mediaViewModel.state,
+                    type = type,
+                    sortOrder = mediaViewModel.sortOrder,
+                    onToggleSortOrder = mediaViewModel::toggleSortOrder,
+                    onOpenDay = { date ->
+                        navController.navigate(Routes.mediaFiles(type, date)) {
+                            launchSingleTop = true
+                        }
+                    }
+                )
+            }
+            composable(Routes.MEDIA_FILES) { entry ->
+                MediaFilesView(
+                    state = mediaViewModel.state,
+                    type = entry.mediaType,
+                    date = entry.date,
+                    sortOrder = mediaViewModel.sortOrder,
+                    onToggleSortOrder = mediaViewModel::toggleSortOrder,
+                    uriOf = mediaViewModel::uriOf
+                )
+            }
+        }
+    }
+}

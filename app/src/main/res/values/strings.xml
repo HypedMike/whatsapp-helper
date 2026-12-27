@@ -1,0 +1,39 @@
+<resources>
+    <string name="app_name">Whatsapp Helper</string>
+    <string name="back">Back</string>
+    <string name="media_visualizer_title">Media Visualizer</string>
+    <string name="media_directory_label">Media directory</string>
+    <string name="media_directory_empty">No directory selected</string>
+    <string name="choose_directory">Choose directory</string>
+    <string name="media_audio">Audio</string>
+    <string name="media_images">Images</string>
+    <string name="media_videos">Videos</string>
+    <string name="media_loading">Reading files…</string>
+    <string name="media_error">This folder couldn\'t be read. Try choosing it again.</string>
+    <string name="media_no_files">No files here</string>
+    <string name="messages_graveyard_title">Messages graveyard</string>
+    <string name="messages_graveyard_empty">No messages here yet. New WhatsApp messages will appear when their notifications arrive.</string>
+    <string name="messages_graveyard_no_tombstones">No deleted messages yet. If a message is deleted after its notification arrives, it will appear here.</string>
+    <string name="messages_graveyard_only_tombstones">Show only tombstones</string>
+    <string name="messages_graveyard_deleted">Deleted</string>
+    <string name="messages_graveyard_you">You</string>
+    <string name="notification_access_title">Allow notification access?</string>
+    <string name="notification_access_message">To save your WhatsApp messages, this app needs access to your notifications. Android grants access to all notifications, but only the ones from WhatsApp are read and saved. They stay on this phone.</string>
+    <string name="notification_access_needed">Notification access is off, so new messages aren\'t being saved.</string>
+    <string name="notification_access_open_settings">Open settings</string>
+    <string name="notification_access_not_now">Not now</string>
+    <plurals name="file_count">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="playback_position">Playback position</string>
+    <string name="playback_error">This audio couldn\'t be played.</string>
+    <string name="recent_media_title">Last 7 days</string>
+    <string name="recent_media_checking">Checking for new files…</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="sort_latest_first">Latest first</string>
+    <string name="sort_oldest_first">Oldest first</string>
+</resources>
