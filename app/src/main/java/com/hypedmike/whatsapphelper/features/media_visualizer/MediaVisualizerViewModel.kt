@@ -72,8 +72,10 @@ class MediaVisualizerViewModel(application: Application) : AndroidViewModel(appl
         refresh()
     }
 
-    fun uriOf(file: MediaFile): Uri? =
-        directory?.let { DocumentsContract.buildDocumentUriUsingTree(it, file.documentId) }
+    fun uriOf(file: MediaFile): Uri? = uriOf(file.documentId)
+
+    fun uriOf(documentId: String): Uri? =
+        directory?.let { DocumentsContract.buildDocumentUriUsingTree(it, documentId) }
 
     /**
      * Reads the directory again to find new files, showing the already known ones meanwhile.

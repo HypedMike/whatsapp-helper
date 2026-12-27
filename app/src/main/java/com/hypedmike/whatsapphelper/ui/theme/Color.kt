@@ -1,11 +1,83 @@
 package com.hypedmike.whatsapphelper.ui.theme
 
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Built from the colors of the app icon: green grass, lilac headstone, peach sky and red flower.
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+internal val LightColorScheme = lightColorScheme(
+    primary = Color(0xFF2F5D50),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFC5E3D4),
+    onPrimaryContainer = Color(0xFF0F3328),
+    inversePrimary = Color(0xFF8CC3A6),
+    secondary = Color(0xFF735F81),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFDDD3E6),
+    onSecondaryContainer = Color(0xFF4A3B52),
+    tertiary = Color(0xFF94492F),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFFCD9C6),
+    onTertiaryContainer = Color(0xFF5A2A18),
+    error = Color(0xFFB3372C),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFBD5D0),
+    onErrorContainer = Color(0xFF641710),
+    background = Color(0xFFFFF8F0),
+    onBackground = Color(0xFF2E2433),
+    surface = Color(0xFFFFF8F0),
+    onSurface = Color(0xFF2E2433),
+    surfaceVariant = Color(0xFFEFE3E0),
+    onSurfaceVariant = Color(0xFF5F5166),
+    surfaceTint = Color(0xFF2F5D50),
+    inverseSurface = Color(0xFF3A3040),
+    inverseOnSurface = Color(0xFFFFF0E4),
+    outline = Color(0xFF85768C),
+    outlineVariant = Color(0xFFD9CBD6),
+    surfaceBright = Color(0xFFFFF8F0),
+    surfaceDim = Color(0xFFE8D8CC),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFFFF4EA),
+    surfaceContainer = Color(0xFFFFF0E4),
+    surfaceContainerHigh = Color(0xFFFAE8DB),
+    surfaceContainerHighest = Color(0xFFF5E1D3)
+)
+
+internal val DarkColorScheme = darkColorScheme(
+    primary = Color(0xFF8CC3A6),
+    onPrimary = Color(0xFF10372B),
+    primaryContainer = Color(0xFF2F5D50),
+    onPrimaryContainer = Color(0xFFD3EFDF),
+    inversePrimary = Color(0xFF2F5D50),
+    secondary = Color(0xFFCFC0DB),
+    onSecondary = Color(0xFF3A2D43),
+    secondaryContainer = Color(0xFF56465F),
+    onSecondaryContainer = Color(0xFFEDE3F4),
+    tertiary = Color(0xFFF7BFA9),
+    onTertiary = Color(0xFF55291A),
+    tertiaryContainer = Color(0xFF703D2B),
+    onTertiaryContainer = Color(0xFFFCD9C6),
+    error = Color(0xFFFFB0A6),
+    onError = Color(0xFF5F150E),
+    errorContainer = Color(0xFF8A2A20),
+    onErrorContainer = Color(0xFFFFDAD5),
+    background = Color(0xFF1B1A1F),
+    onBackground = Color(0xFFF3F1EE),
+    surface = Color(0xFF1B1A1F),
+    onSurface = Color(0xFFF3F1EE),
+    surfaceVariant = Color(0xFF4B4352),
+    onSurfaceVariant = Color(0xFFCFC4D5),
+    surfaceTint = Color(0xFF8CC3A6),
+    inverseSurface = Color(0xFFF3F1EE),
+    inverseOnSurface = Color(0xFF3A3040),
+    outline = Color(0xFF978A9E),
+    outlineVariant = Color(0xFF4B4352),
+    surfaceBright = Color(0xFF423E49),
+    surfaceDim = Color(0xFF1B1A1F),
+    surfaceContainerLowest = Color(0xFF141317),
+    surfaceContainerLow = Color(0xFF211F26),
+    surfaceContainer = Color(0xFF26242B),
+    surfaceContainerHigh = Color(0xFF312E37),
+    surfaceContainerHighest = Color(0xFF3C3843)
+)

@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+    <!-- For themed icons: the system only uses the opacity, so the face is cut out. -->
+    <group
+        android:translateX="256"
+        android:translateY="256">
+        <path
+            android:fillColor="#FF000000"
+            android:fillType="evenOdd"
+            android:pathData="M286,410A170,170 0 0 1 456,240H568A170,170 0 0 1 738,410V722Q570,704 400,712V690C320,716 226,712 164,676C236,650 280,600 286,520ZM378.2,454.6Q430,513.8 481.8,454.6A13,13 0 0 0 462.2,437.4Q430,474.2 397.8,437.4A13,13 0 0 0 378.2,454.6ZM542.2,454.6Q594,513.8 645.8,454.6A13,13 0 0 0 626.2,437.4Q594,474.2 561.8,437.4A13,13 0 0 0 542.2,454.6ZM474.5,536Q512,571 549.5,536A11,11 0 0 0 534.5,520Q512,541 489.5,520A11,11 0 0 0 474.5,536Z" />
+        <path
+            android:fillColor="#FF000000"
+            android:fillAlpha="0.5"
+            android:pathData="M-256,830L0,768C180,724 340,708 512,708S844,724 1024,768L1280,830V1280H-256Z" />
+    </group>
+</vector>

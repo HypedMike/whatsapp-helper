@@ -12,11 +12,14 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.TranscriptViewModel
+import com.hypedmike.whatsapphelper.features.audio_to_text.views.TranscriptPanel
 import com.hypedmike.whatsapphelper.features.media_visualizer.AudioPlayerViewModel
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaState
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaFile
@@ -24,7 +27,7 @@ import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaType
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.SortOrder
 import java.time.LocalDate
 
-/** The files of one type from one day. */
+/** The files of one type from one day. Audio plays here; [onOpenFile] gets images and videos. */
 @Composable
 fun MediaFilesView(
     state: MediaState,
@@ -32,12 +35,20 @@ fun MediaFilesView(
     date: LocalDate,
     sortOrder: SortOrder,
     onToggleSortOrder: () -> Unit,
-    uriOf: (MediaFile) -> Uri?
+    uriOf: (MediaFile) -> Uri?,
+    onOpenFile: (MediaFile) -> Unit
 ) {
     if (type == MediaType.AUDIO) {
         AudioFiles(state, date, sortOrder, onToggleSortOrder, uriOf)
     } else {
-        MediaFileList(state, type, date, sortOrder, onToggleSortOrder)
+        MediaFileList(
+            state = state,
+            type = type,
+            date = date,
+            sortOrder = sortOrder,
+            onToggleSortOrder = onToggleSortOrder,
+            onClick = onOpenFile
+        )
     }
 }
 
@@ -48,12 +59,18 @@ private fun AudioFiles(
     sortOrder: SortOrder,
     onToggleSortOrder: () -> Unit,
     uriOf: (MediaFile) -> Uri?,
-    player: AudioPlayerViewModel = viewModel()
+    player: AudioPlayerViewModel = viewModel(),
+    transcript: TranscriptViewModel = viewModel()
 ) {
     val activity = LocalActivity.current
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         // Pause when leaving the app, but keep playing when the phone is rotated.
         if (activity?.isChangingConfigurations != true) player.pause()
+    }
+    LaunchedEffect(player.file?.documentId) {
+        player.file?.let { file ->
+            uriOf(file)?.let { transcript.transcribe(file.documentId, it) }
+        }
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -68,6 +85,11 @@ private fun AudioFiles(
                 onClick = { file -> uriOf(file)?.let { player.select(file, it) } }
             )
         }
+        TranscriptPanel(
+            state = transcript.state,
+            onDownloadModel = transcript::downloadModel,
+            onRetry = transcript::retry
+        )
         AudioPlayerBar(player)
     }
 }
@@ -80,7 +102,7 @@ private fun MediaFileList(
     sortOrder: SortOrder,
     onToggleSortOrder: () -> Unit,
     selectedId: String? = null,
-    onClick: ((MediaFile) -> Unit)? = null
+    onClick: (MediaFile) -> Unit
 ) {
     MediaList(
         state = state,
@@ -103,11 +125,7 @@ private fun MediaFileList(
             } else {
                 ListItemDefaults.colors()
             },
-            modifier = if (onClick == null) {
-                Modifier
-            } else {
-                Modifier.clickable { onClick(file) }
-            }
+            modifier = Modifier.clickable { onClick(file) }
         )
     }
 }

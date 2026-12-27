@@ -1,0 +1,73 @@
+# Whatsapp Helper
+
+An Android app that keeps WhatsApp messages you might otherwise lose and makes your WhatsApp media easier to browse.
+
+## Features
+
+### Messages graveyard
+
+Saves incoming WhatsApp messages from their notifications and marks the ones that are later deleted. Turn off **Show only tombstones** to see every saved message, not just the deleted ones.
+
+### Media Visualizer
+
+Choose a folder, and the app finds the audio, images and videos in it and its subfolders, then groups them by type and day.
+
+- Play audio files, including voice notes, in the app. Images and videos are only listed.
+- Read what is said in an audio file while it plays, and copy the text. Italian is expected.
+- Sort by latest or oldest first.
+- Open media from the last 7 days straight from the home screen.
+
+## Install
+
+Requires Android 15 or later.
+
+1. Download the latest APK from [Releases](https://github.com/HypedMike/whatsapp-helper/releases) on your phone.
+2. Open it and allow installation from that source if asked.
+
+To update, install a newer APK over the existing app.
+
+## Set up
+
+**Messages graveyard:** open it and turn on notification access when asked. If Android says the setting is restricted, open the app's page in Android settings, tap **⋮ > Allow restricted settings**, and try again.
+
+**Media Visualizer:** tap **Choose directory** and select your WhatsApp media folder, usually `Android/media/com.whatsapp/WhatsApp/Media`.
+
+**Audio to text:** play an audio file and tap **Download**. This gets the speech recognition model (about 375 MB) once; after that it works offline.
+
+## Limitations
+
+- Only messages that appear in a notification can be saved. Muted chats, a chat you have open and hidden notification content can all lead to missing messages.
+- Messages that arrived before you turned on notification access are saved only if their notification is still showing.
+- Deletions are inferred from notification changes, so some may be missed or wrongly marked. The "message was deleted" text is recognised in English and Italian.
+- Only the text of a message is saved, not its attachments.
+- WhatsApp Business is not supported.
+
+## Privacy
+
+Android grants notification access for all apps, but this app ignores every notification that isn't from WhatsApp. Messages are stored in the app's private storage and excluded from cloud backups. Uninstalling the app deletes them.
+
+Audio is turned into text on the phone and is never uploaded. The app only uses the internet to download the speech recognition model from Hugging Face.
+
+## Development
+
+Built with Kotlin, Jetpack Compose, Media3 and [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), which runs the Whisper model. Open the project in Android Studio, or use the command line with the Android SDK installed:
+
+```sh
+./gradlew installDebug        # Build and install on a connected device
+./gradlew testDebugUnitTest   # Run the unit tests
+```
+
+The code is in `app/src/main/java/com/hypedmike/whatsapphelper`, with one package per feature under `features/`.
+
+## Releases
+
+Every push to `main` runs the [release workflow](.github/workflows/release.yml), which tests the app, builds a signed APK and publishes it as `v1.0.<run number>`.
+
+It needs two repository secrets:
+
+| Secret | Value |
+| --- | --- |
+| `KEYSTORE_BASE64` | The signing keystore, encoded as base64. Its key alias must be `release`. |
+| `KEYSTORE_PASSWORD` | The password of the keystore and its key. |
+
+Keep a backup of the keystore: Android only installs updates signed with the same key.

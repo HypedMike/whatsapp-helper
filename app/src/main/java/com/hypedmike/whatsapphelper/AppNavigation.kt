@@ -1,5 +1,6 @@
 package com.hypedmike.whatsapphelper
 
+import android.net.Uri
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,12 +23,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.hypedmike.whatsapphelper.features.home.views.HomeView
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
+import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaFile
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaType
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.ImageView
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaDaysView
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaFilesView
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.MediaVisualizerView
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.VideoView
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.titleRes
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.toDisplayDate
 import com.hypedmike.whatsapphelper.features.messages_graveyard.views.MessagesGraveyardView
@@ -37,10 +43,13 @@ private object Routes {
     const val MEDIA_VISUALIZER = "media_visualizer"
     const val MEDIA_DAYS = "media_visualizer/{type}"
     const val MEDIA_FILES = "media_visualizer/{type}/{date}"
+    const val MEDIA_FILE = "media_file/{type}/{id}?name={name}"
     const val MESSAGES_GRAVEYARD = "messages_graveyard"
 
     fun mediaDays(type: MediaType) = "media_visualizer/${type.name}"
     fun mediaFiles(type: MediaType, date: LocalDate) = "media_visualizer/${type.name}/$date"
+    fun mediaFile(file: MediaFile) =
+        "media_file/${file.type.name}/${Uri.encode(file.documentId)}?name=${Uri.encode(file.name)}"
 }
 
 private val NavBackStackEntry.mediaType: MediaType
@@ -49,11 +58,18 @@ private val NavBackStackEntry.mediaType: MediaType
 private val NavBackStackEntry.date: LocalDate
     get() = LocalDate.parse(requireNotNull(arguments?.getString("date")))
 
+private val NavBackStackEntry.fileId: String
+    get() = requireNotNull(arguments?.getString("id"))
+
+private val NavBackStackEntry.fileName: String
+    get() = arguments?.getString("name").orEmpty()
+
 @Composable
 private fun screenTitle(entry: NavBackStackEntry?): String = when (entry?.destination?.route) {
     Routes.MEDIA_VISUALIZER -> stringResource(R.string.media_visualizer_title)
     Routes.MEDIA_DAYS -> stringResource(entry.mediaType.titleRes)
     Routes.MEDIA_FILES -> entry.date.toDisplayDate()
+    Routes.MEDIA_FILE -> entry.fileName
     Routes.MESSAGES_GRAVEYARD -> stringResource(R.string.messages_graveyard_title)
     else -> stringResource(R.string.app_name)
 }
@@ -74,7 +90,13 @@ fun AppNavigation() {
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(screenTitle(currentEntry)) },
+                title = {
+                    Text(
+                        text = screenTitle(currentEntry),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
                     if (canGoBack) {
                         IconButton(onClick = { navController.navigateUp() }) {
@@ -139,8 +161,23 @@ fun AppNavigation() {
                     date = entry.date,
                     sortOrder = mediaViewModel.sortOrder,
                     onToggleSortOrder = mediaViewModel::toggleSortOrder,
-                    uriOf = mediaViewModel::uriOf
+                    uriOf = mediaViewModel::uriOf,
+                    onOpenFile = { file ->
+                        navController.navigate(Routes.mediaFile(file)) { launchSingleTop = true }
+                    }
                 )
+            }
+            composable(
+                route = Routes.MEDIA_FILE,
+                arguments = listOf(navArgument("name") { defaultValue = "" })
+            ) { entry ->
+                mediaViewModel.uriOf(entry.fileId)?.let { uri ->
+                    if (entry.mediaType == MediaType.VIDEO) {
+                        VideoView(uri)
+                    } else {
+                        ImageView(uri, entry.fileName)
+                    }
+                }
             }
         }
     }
