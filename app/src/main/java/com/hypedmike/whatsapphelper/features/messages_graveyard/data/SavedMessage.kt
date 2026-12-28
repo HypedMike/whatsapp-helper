@@ -3,6 +3,7 @@ package com.hypedmike.whatsapphelper.features.messages_graveyard.data
 import android.app.Notification
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
+import java.io.File
 import java.time.Instant
 
 data class SavedMessage(
@@ -14,7 +15,9 @@ data class SavedMessage(
     val text: String,
     val sentAt: Instant,
     /** Whether the sender deleted it after it arrived. */
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    /** The saved audio of a voice message. Null for other messages, or if there is none. */
+    val audio: File? = null
 )
 
 /**
