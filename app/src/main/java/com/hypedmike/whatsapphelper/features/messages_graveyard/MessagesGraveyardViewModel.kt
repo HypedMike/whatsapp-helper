@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaDirectoryStore
 import com.hypedmike.whatsapphelper.features.messages_graveyard.data.MessageStore
 import com.hypedmike.whatsapphelper.features.messages_graveyard.data.SavedMessage
 import kotlinx.coroutines.launch
@@ -28,6 +29,10 @@ class MessagesGraveyardViewModel(application: Application) : AndroidViewModel(ap
     var hasAccess by mutableStateOf(checkAccess())
         private set
 
+    /** Voice messages can only be copied from the folder chosen in the media visualizer. */
+    var hasMediaDirectory by mutableStateOf(checkMediaDirectory())
+        private set
+
     /** Null until they are read. */
     var messages by mutableStateOf<List<SavedMessage>?>(null)
         private set
@@ -41,7 +46,11 @@ class MessagesGraveyardViewModel(application: Application) : AndroidViewModel(ap
     /** The user can change it in the system settings at any time. */
     fun refreshAccess() {
         hasAccess = checkAccess()
+        hasMediaDirectory = checkMediaDirectory()
     }
+
+    private fun checkMediaDirectory(): Boolean =
+        MediaDirectoryStore(getApplication()).load() != null
 
     private fun checkAccess(): Boolean =
         notificationManager.isNotificationListenerAccessGranted(listener)

@@ -8,6 +8,8 @@ An Android app that keeps WhatsApp messages you might otherwise lose and makes y
 
 Saves incoming WhatsApp messages from their notifications and marks the ones that are later deleted. Turn off **Show only tombstones** to see every saved message, not just the deleted ones.
 
+Voice messages are copied into the app when they arrive, so you can still play the ones that are later deleted. Copies of deleted messages are kept; all others are removed after a day.
+
 ### Media Visualizer
 
 Choose a folder, and the app finds the audio, images and videos in it and its subfolders, then groups them by type and day.
@@ -32,6 +34,8 @@ To update, install a newer APK over the existing app.
 
 **Media Visualizer:** tap **Choose directory** and select your WhatsApp media folder, usually `Android/media/com.whatsapp/WhatsApp/Media`.
 
+This folder is also where voice messages for the graveyard are copied from, so choose it even if you don't use the Media Visualizer.
+
 **Audio to text:** in the Media Visualizer, tap **Audio to text** and choose a speech recognition model. It is downloaded once; after that it works offline.
 
 | Model | Download | Languages |
@@ -48,12 +52,14 @@ You can download several and switch between them. You can change or delete the m
 - Only messages that appear in a notification can be saved. Muted chats, a chat you have open and hidden notification content can all lead to missing messages.
 - Messages that arrived before you turned on notification access are saved only if their notification is still showing.
 - Deletions are inferred from notification changes, so some may be missed or wrongly marked. The "message was deleted" text is recognised in English and Italian.
-- Only the text of a message is saved, not its attachments.
+- Only the text of a message and voice messages are saved, not other attachments.
+- A voice message is only saved if WhatsApp has downloaded it to the phone, and can't be played if it is deleted before it was copied or more than a day after it arrived.
+- WhatsApp doesn't say which file belongs to which voice message, so they are matched by time and duration. If several arrive at once, they can be mixed up. They are recognised in English and Italian.
 - WhatsApp Business is not supported.
 
 ## Privacy
 
-Android grants notification access for all apps, but this app ignores every notification that isn't from WhatsApp. Messages are stored in the app's private storage and excluded from cloud backups. Uninstalling the app deletes them.
+Android grants notification access for all apps, but this app ignores every notification that isn't from WhatsApp. Messages and voice messages are stored in the app's private storage and excluded from cloud backups. Uninstalling the app deletes them.
 
 Audio is turned into text on the phone and is never uploaded. The app only uses the internet to download the speech recognition model from Hugging Face.
 

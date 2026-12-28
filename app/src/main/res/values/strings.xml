@@ -15,6 +15,7 @@
     <string name="messages_graveyard_empty">No messages here yet. New WhatsApp messages will appear when their notifications arrive.</string>
     <string name="messages_graveyard_no_tombstones">No deleted messages yet. If a message is deleted after its notification arrives, it will appear here.</string>
     <string name="messages_graveyard_only_tombstones">Show only tombstones</string>
+    <string name="messages_graveyard_needs_directory">To save voice messages too, choose your WhatsApp media folder in the Media Visualizer.</string>
     <string name="messages_graveyard_deleted">Deleted</string>
     <string name="messages_graveyard_you">You</string>
     <string name="notification_access_title">Allow notification access?</string>

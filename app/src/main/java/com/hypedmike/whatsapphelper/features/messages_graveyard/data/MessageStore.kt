@@ -10,11 +10,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import java.io.File
 import java.time.Instant
 
 /** Saves messages in the app's private storage. Shared by the listener and the screen. */
 class MessageStore private constructor(context: Context) :
-    SQLiteOpenHelper(context, "messages_graveyard.db", null, 2) {
+    SQLiteOpenHelper(context, "messages_graveyard.db", null, 3) {
+
+    /** Holds the saved audio of voice messages. Excluded from cloud backups. */
+    val audioFolder = File(context.filesDir, "voice_messages")
 
     private val changes = MutableStateFlow(0)
 
@@ -34,6 +38,9 @@ class MessageStore private constructor(context: Context) :
                 text TEXT NOT NULL,
                 sent_at INTEGER NOT NULL,
                 is_deleted INTEGER NOT NULL DEFAULT 0,
+                received_at INTEGER NOT NULL DEFAULT 0,
+                audio_file TEXT,
+                audio_source TEXT,
                 UNIQUE (chat_id, sent_at, sender, text)
             )
             """.trimIndent()
@@ -45,13 +52,22 @@ class MessageStore private constructor(context: Context) :
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE messages ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0")
         }
+        if (oldVersion < 3) {
+            // When its notification arrived: 0 for messages saved before this was added.
+            db.execSQL("ALTER TABLE messages ADD COLUMN received_at INTEGER NOT NULL DEFAULT 0")
+            // The name of the saved audio in the audio folder.
+            db.execSQL("ALTER TABLE messages ADD COLUMN audio_file TEXT")
+            // The WhatsApp file it was copied from. Kept after the copy is deleted.
+            db.execSQL("ALTER TABLE messages ADD COLUMN audio_source TEXT")
+        }
     }
 
     /**
-     * Saves the [messages] of a notification that aren't saved yet, and marks the [deleted] ones.
+     * Saves the [messages] of a notification that arrived at [receivedAt] and aren't saved yet,
+     * and marks the [deleted] ones.
      * Blocks, so don't call it on the main thread.
      */
-    fun save(messages: List<SavedMessage>, deleted: List<SavedMessage>) {
+    fun save(messages: List<SavedMessage>, deleted: List<SavedMessage>, receivedAt: Instant) {
         var anyChanged = false
         val db = writableDatabase
         db.beginTransaction()
@@ -71,6 +87,7 @@ class MessageStore private constructor(context: Context) :
                     put("sender", message.sender)
                     put("text", message.text)
                     put("sent_at", message.sentAt.toEpochMilli())
+                    put("received_at", receivedAt.toEpochMilli())
                 }
                 val id = db.insertWithOnConflict(
                     "messages", null, values, SQLiteDatabase.CONFLICT_IGNORE
@@ -84,6 +101,62 @@ class MessageStore private constructor(context: Context) :
             db.endTransaction()
         }
         if (anyChanged) changes.update { it + 1 }
+    }
+
+    /** Voice messages whose audio was never saved, oldest first. */
+    fun voiceMessagesWithoutAudio(receivedAfter: Instant): List<VoiceMessage> =
+        readableDatabase.rawQuery(
+            "SELECT id, text, sent_at, received_at FROM messages " +
+                "WHERE audio_source IS NULL AND received_at > ? ORDER BY sent_at, id",
+            arrayOf(receivedAfter.toEpochMilli().toString())
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val text = cursor.getString(1)
+                    if (!isVoiceMessage(text)) continue
+                    add(
+                        VoiceMessage(
+                            id = cursor.getLong(0),
+                            text = text,
+                            sentAt = Instant.ofEpochMilli(cursor.getLong(2)),
+                            receivedAt = Instant.ofEpochMilli(cursor.getLong(3))
+                        )
+                    )
+                }
+            }
+        }
+
+    /** The WhatsApp files that already belong to a message. */
+    fun usedAudioSources(): Set<String> = readColumn("audio_source")
+
+    /** The files in [audioFolder] that belong to a message. */
+    fun audioFileNames(): Set<String> = readColumn("audio_file")
+
+    /** [fileName] is in [audioFolder], and was copied from [source]. */
+    fun setAudio(id: Long, fileName: String, source: String) {
+        val values = ContentValues().apply {
+            put("audio_file", fileName)
+            put("audio_source", source)
+        }
+        writableDatabase.update("messages", values, "id = ?", arrayOf(id.toString()))
+        changes.update { it + 1 }
+    }
+
+    /** Detaches the audio of older messages, except deleted ones. Doesn't delete the files. */
+    fun forgetAudio(receivedBefore: Instant) {
+        val count = writableDatabase.update(
+            "messages",
+            ContentValues().apply { putNull("audio_file") },
+            "audio_file IS NOT NULL AND is_deleted = 0 AND received_at < ?",
+            arrayOf(receivedBefore.toEpochMilli().toString())
+        )
+        if (count > 0) changes.update { it + 1 }
+    }
+
+    private fun readColumn(column: String): Set<String> = readableDatabase.rawQuery(
+        "SELECT $column FROM messages WHERE $column IS NOT NULL", null
+    ).use { cursor ->
+        buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
     }
 
     /** Returns whether any message changed. */
@@ -105,7 +178,7 @@ class MessageStore private constructor(context: Context) :
     }
 
     private fun readAll(): List<SavedMessage> = readableDatabase.rawQuery(
-        "SELECT chat_id, chat_title, sender, text, sent_at, is_deleted FROM messages " +
+        "SELECT chat_id, chat_title, sender, text, sent_at, is_deleted, audio_file FROM messages " +
             "ORDER BY sent_at DESC, id DESC",
         null
     ).use { cursor ->
@@ -118,7 +191,8 @@ class MessageStore private constructor(context: Context) :
                         sender = cursor.getString(2),
                         text = cursor.getString(3),
                         sentAt = Instant.ofEpochMilli(cursor.getLong(4)),
-                        isDeleted = cursor.getInt(5) != 0
+                        isDeleted = cursor.getInt(5) != 0,
+                        audio = cursor.getString(6)?.let { File(audioFolder, it) }
                     )
                 )
             }
