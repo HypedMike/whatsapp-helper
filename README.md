@@ -1,4 +1,4 @@
-# Whatsapp Helper
+# Dead utils
 
 An Android app that keeps WhatsApp messages you might otherwise lose and makes your WhatsApp media easier to browse.
 
