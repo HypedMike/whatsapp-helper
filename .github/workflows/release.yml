@@ -46,7 +46,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="whatsapp-helper-$VERSION_NAME.apk"
+          apk="dead-utils-$VERSION_NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
           gh release create "v$VERSION_NAME" "$apk" \
             --target "$GITHUB_SHA" \

@@ -33,5 +33,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Whatsapp Helper"
+rootProject.name = "Dead utils"
 include(":app")
