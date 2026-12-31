@@ -4,6 +4,7 @@ import com.hypedmike.whatsapphelper.features.ai.data.AiError
 import com.hypedmike.whatsapphelper.features.ai.data.AiException
 import java.io.IOException
 import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -23,15 +24,22 @@ class PhotoScanTest {
     private fun scan(
         ids: LongRange,
         read: (Photo) -> Unit = {},
-        rate: (Int) -> PhotoScore = { score }
+        parallel: Int = 1,
+        recall: (Photo, String) -> PhotoScore? = { _, _ -> null },
+        rate: suspend (Int) -> PhotoScore = { score }
     ) = runBlocking {
         scanPhotos(
             photos = ids.map(::photo),
+            parallel = parallel,
+            hashPhoto = { hash(it.id) },
+            recall = recall,
             readPhoto = { read(it); byteArrayOf(it.id.toByte()) },
             ratePhoto = { rate(it.single().toInt()) },
-            wait = { waits++ }
+            wait = { waits++; delay(1) }
         ).collect { events += it }
     }
+
+    private fun hash(id: Long) = "hash $id"
 
     private val scored get() = events.filterIsInstance<ScanEvent.Scored>().map { it.photo.id }
     private val skipped get() = events.filterIsInstance<ScanEvent.Skipped>().map { it.photo.id }
@@ -41,11 +49,73 @@ class PhotoScanTest {
         scan(1L..2L)
         assertEquals(
             listOf(
-                ScanEvent.Started(photo(1)), ScanEvent.Scored(photo(1), score),
-                ScanEvent.Started(photo(2)), ScanEvent.Scored(photo(2), score)
+                ScanEvent.Started(photo(1)), ScanEvent.Scored(photo(1), hash(1), score),
+                ScanEvent.Started(photo(2)), ScanEvent.Scored(photo(2), hash(2), score)
             ),
             events
         )
+    }
+
+    @Test
+    fun doesNotAskAboutKnownPictures() {
+        val known = PhotoScore(coreMemory = 7, importance = 8, people = 9)
+        val asked = mutableListOf<Int>()
+        scan(
+            1L..3L,
+            recall = { _, hash -> known.takeIf { hash == hash(2) } },
+            rate = { asked += it; score }
+        )
+        assertEquals(listOf(1, 3), asked)
+        assertEquals(listOf(1L, 3L), scored)
+        assertEquals(
+            listOf(ScanEvent.Recalled(photo(2), known)),
+            events.filterIsInstance<ScanEvent.Recalled>()
+        )
+    }
+
+    @Test
+    fun asksAboutSeveralPhotosAtTheSameTime() {
+        for (parallel in listOf(1, 3)) {
+            events.clear()
+            var running = 0
+            var most = 0
+            scan(1L..10L, parallel = parallel) {
+                most = maxOf(most, ++running)
+                delay(1)
+                running--
+                score
+            }
+            assertEquals(parallel, most)
+            assertEquals((1L..10L).toList(), scored.sorted())
+        }
+    }
+
+    @Test
+    fun finishesTheOtherPhotos_whenOneStopsTheScan() {
+        val e = assertThrows(AiException::class.java) {
+            scan(1L..9L, parallel = 3) {
+                delay(if (it == 1) 5 else 50)
+                if (it == 1) error(AiError.UNREACHABLE)
+                score
+            }
+        }
+        assertEquals(AiError.UNREACHABLE, e.error)
+        assertEquals(listOf(2L, 3L), scored.sorted())
+        assertEquals(3, events.count { it is ScanEvent.Started })
+    }
+
+    @Test
+    fun keepsWaiting_whileOtherPhotosAreRated() {
+        var busy = 0
+        scan(1L..8L, parallel = 2) {
+            if (it == 1 && busy < 6) {
+                busy++
+                error(AiError.BUSY)
+            }
+            delay(1)
+            score
+        }
+        assertEquals((1L..8L).toList(), scored.sorted())
     }
 
     @Test

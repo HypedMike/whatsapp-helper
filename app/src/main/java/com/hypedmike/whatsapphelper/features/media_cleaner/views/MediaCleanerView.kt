@@ -2,6 +2,7 @@ package com.hypedmike.whatsapphelper.features.media_cleaner.views
 
 import android.app.Activity
 import android.text.format.Formatter
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -134,6 +136,11 @@ private fun MediaCleanerContent(
 
     val matches = viewModel.matches
     val selected = viewModel.selected
+    val chosenForRescan = viewModel.chosenForRescan.toSet()
+    val rescan = withLocalNetworkAccess(viewModel.aiSettings?.provider) {
+        viewModel.rescan(viewModel.chosenForRescan)
+    }
+    BackHandler(enabled = viewModel.isChoosingRescan, onBack = viewModel::stopChoosingRescan)
     Column(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 110.dp),
@@ -161,7 +168,22 @@ private fun MediaCleanerContent(
             fullWidthItem {
                 ScanSection(viewModel, onSetUpAi = onOpenAiSettings)
             }
-            if (viewModel.photos.orEmpty().size > viewModel.unscanned.size) {
+            if (viewModel.isChoosingRescan) {
+                items(viewModel.scanned, key = Photo::id) { photo ->
+                    PhotoTile(
+                        photo = photo,
+                        score = viewModel.scores[photo],
+                        isSelected = photo in chosenForRescan,
+                        selectLabel = stringResource(
+                            R.string.media_cleaner_select_rescan, photo.name
+                        ),
+                        onToggle = { viewModel.toggleRescan(photo) },
+                        onOpen = { opened = photo }
+                    )
+                }
+                return@LazyVerticalGrid
+            }
+            if (viewModel.scanned.isNotEmpty()) {
                 fullWidthItem {
                     FilterSection(
                         filter = viewModel.filter,
@@ -175,6 +197,7 @@ private fun MediaCleanerContent(
                     photo = photo,
                     score = viewModel.scores[photo],
                     isSelected = photo !in viewModel.kept,
+                    selectLabel = stringResource(R.string.media_cleaner_select, photo.name),
                     onToggle = { viewModel.toggle(photo) },
                     onOpen = { opened = photo }
                 )
@@ -186,7 +209,16 @@ private fun MediaCleanerContent(
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
         }
-        if (selected.isNotEmpty()) {
+        if (viewModel.isChoosingRescan) {
+            AppButton(
+                text = pluralStringResource(
+                    R.plurals.media_cleaner_rescan, chosenForRescan.size, chosenForRescan.size
+                ),
+                onClick = rescan,
+                modifier = Modifier.padding(16.dp),
+                enabled = chosenForRescan.isNotEmpty()
+            )
+        } else if (selected.isNotEmpty()) {
             val size = Formatter.formatShortFileSize(
                 LocalContext.current,
                 selected.sumOf(Photo::size)
@@ -272,6 +304,11 @@ private fun ScanSection(viewModel: MediaCleanerViewModel, onSetUpAi: () -> Unit)
     val startScan = withLocalNetworkAccess(viewModel.aiSettings?.provider, viewModel::startScan)
     val photos = viewModel.photos
     val unscanned = viewModel.unscanned.size
+    val scanned = viewModel.scanned.size
+    var isConfirmingRescan by rememberSaveable { mutableStateOf(false) }
+    val rescanAll = withLocalNetworkAccess(viewModel.aiSettings?.provider) {
+        viewModel.rescan(viewModel.scanned)
+    }
 
     Column(
         modifier = Modifier.padding(16.dp),
@@ -291,6 +328,13 @@ private fun ScanSection(viewModel: MediaCleanerViewModel, onSetUpAi: () -> Unit)
                 text = stringResource(R.string.media_cleaner_stop),
                 onClick = viewModel::stopScan
             )
+            return@Column
+        }
+        if (viewModel.isChoosingRescan) {
+            Text(stringResource(R.string.media_cleaner_rescan_choosing))
+            TextButton(onClick = viewModel::stopChoosingRescan) {
+                Text(stringResource(R.string.cancel))
+            }
             return@Column
         }
         if (scan is ScanState.Failed) {
@@ -322,6 +366,43 @@ private fun ScanSection(viewModel: MediaCleanerViewModel, onSetUpAi: () -> Unit)
                 onClick = startScan
             )
         }
+        if (viewModel.aiSettings != null && scanned > 0) {
+            Column {
+                TextButton(onClick = { isConfirmingRescan = true }) {
+                    Text(stringResource(R.string.media_cleaner_rescan_all))
+                }
+                TextButton(onClick = viewModel::startChoosingRescan) {
+                    Text(stringResource(R.string.media_cleaner_rescan_choose))
+                }
+            }
+        }
+    }
+
+    if (isConfirmingRescan) {
+        AlertDialog(
+            onDismissRequest = { isConfirmingRescan = false },
+            title = {
+                Text(
+                    pluralStringResource(R.plurals.media_cleaner_rescan_title, scanned, scanned)
+                )
+            },
+            text = { Text(stringResource(R.string.media_cleaner_rescan_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isConfirmingRescan = false
+                        rescanAll()
+                    }
+                ) {
+                    Text(stringResource(R.string.media_cleaner_rescan_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { isConfirmingRescan = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -340,10 +421,10 @@ private fun ScanProgress(scan: ScanState.Running) {
             )
             Text(
                 text = stringResource(
-                    if (scan.isWaiting) {
-                        R.string.media_cleaner_waiting
-                    } else {
-                        R.string.media_cleaner_keep_open
+                    when {
+                        scan.isWaiting -> R.string.media_cleaner_waiting
+                        scan.isRescan -> R.string.media_cleaner_keep_open_rescan
+                        else -> R.string.media_cleaner_keep_open
                     }
                 ),
                 style = MaterialTheme.typography.bodySmall

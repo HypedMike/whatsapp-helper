@@ -21,13 +21,17 @@ Choose a folder, and the app finds the audio, images and videos in it and its su
 
 ### Media Cleaner
 
-Finds photos you don't need with AI: one that runs on your own computer with [Ollama](https://ollama.com), or Google's [Gemini](https://ai.google.dev). Choose the dates, and the AI looks at each photo and estimates:
+Finds photos you don't need with AI: one that runs on your own computer with [Ollama](https://ollama.com), Google's [Gemini](https://ai.google.dev), or Anthropic's [Claude](https://platform.claude.com). Choose the dates, and the AI looks at each photo and estimates:
 
 - how likely it is a core memory, in percent;
 - how likely it holds something important, such as a PIN code in a screenshot, in percent;
 - how many people are in it.
 
 Filter by these values, untick the photos you want to keep, and delete the rest. You can move them to the trash, or delete them permanently.
+
+Each picture is only sent to the AI once: the app remembers its values, even if you change the model, and recognises copies of it by a hash of the file. To scan pictures again, tap **Scan all again**, or **Choose photos to scan again** to tick them one by one.
+
+In the settings, under **AI**, choose how many photos are scanned at the same time, from 1 to 10.
 
 ### AI chat
 
@@ -73,6 +77,10 @@ In the app, open the settings, enter the address of the computer, such as `192.1
 
 *Gemini*, which sends them to Google: create an API key in [Google AI Studio](https://aistudio.google.com/apikey). In the app, open the settings, tap **Gemini**, enter the key, tap **Find models**, choose one and save. Google limits how much you can use for free, so scanning many photos can take long or need a paid plan. When the limit per minute is reached, the scan waits and goes on.
 
+*Claude*, which sends them to Anthropic: create an API key in the [Claude Console](https://platform.claude.com). A Claude subscription doesn't replace it, and Anthropic charges for what you use. In the app, open the settings, tap **Claude**, enter the key, tap **Find models**, choose one and save. Haiku models are the cheapest.
+
+To scan several photos at once with Ollama, your computer needs enough memory; see `OLLAMA_NUM_PARALLEL` in [Ollama's FAQ](https://docs.ollama.com/faq).
+
 ## Limitations
 
 - Only messages that appear in a notification can be saved. Muted chats, a chat you have open and hidden notification content can all lead to missing messages.
@@ -95,7 +103,9 @@ The Media Cleaner sends a smaller copy of each photo, without its location, to t
 
 With Gemini, that is Google. Without a paid plan, [Google may use what you send](https://ai.google.dev/gemini-api/terms) to improve its products, and people may read it; the terms differ in some countries. The API key is stored in the app's private storage, excluded from cloud backups and only sent to Google.
 
-The AI's estimates are stored in the app and excluded from cloud backups.
+With Claude, that is Anthropic; see its [privacy center](https://privacy.claude.com). The API key is stored in the same way and only sent to Anthropic.
+
+The AI's estimates and the hashes of the photos are stored in the app, also after you delete a photo, and excluded from cloud backups.
 
 ## Development
 

@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val OLLAMA_PORT = 11434
 
-enum class AiProvider { OLLAMA, GEMINI }
+enum class AiProvider { OLLAMA, GEMINI, CLAUDE }
+
+/** How many questions the user can have sent to the AI at the same time. */
+val PARALLEL_REQUESTS = 1..10
 
 sealed interface AiSettings {
     val provider: AiProvider
@@ -26,6 +29,13 @@ sealed interface AiSettings {
 
         // Keeps the key out of logs.
         override fun toString() = "Gemini(model=$model)"
+    }
+
+    data class Claude(val apiKey: String, override val model: String) : AiSettings {
+        override val provider get() = AiProvider.CLAUDE
+
+        // Keeps the key out of logs.
+        override fun toString() = "Claude(model=$model)"
     }
 }
 
@@ -64,6 +74,19 @@ class AiSettingsStore private constructor(context: Context) {
     /** Null until the user has set up the AI. */
     val settings: StateFlow<AiSettings?> = current.asStateFlow()
 
+    private val currentParallelRequests = MutableStateFlow(
+        preferences.getInt(KEY_PARALLEL_REQUESTS, PARALLEL_REQUESTS.first)
+            .coerceIn(PARALLEL_REQUESTS)
+    )
+
+    /** How many photos to ask about at the same time, whichever AI is used. */
+    val parallelRequests: StateFlow<Int> = currentParallelRequests.asStateFlow()
+
+    fun saveParallelRequests(count: Int) {
+        preferences.edit { putInt(KEY_PARALLEL_REQUESTS, count) }
+        currentParallelRequests.value = count
+    }
+
     /** What was last saved for [provider], even if another one is used now. */
     fun load(provider: AiProvider): AiSettings? = when (provider) {
         AiProvider.OLLAMA -> {
@@ -75,6 +98,11 @@ class AiSettingsStore private constructor(context: Context) {
             val apiKey = preferences.getString(KEY_GEMINI_API_KEY, null)
             val model = preferences.getString(KEY_GEMINI_MODEL, null)
             if (apiKey != null && model != null) AiSettings.Gemini(apiKey, model) else null
+        }
+        AiProvider.CLAUDE -> {
+            val apiKey = preferences.getString(KEY_CLAUDE_API_KEY, null)
+            val model = preferences.getString(KEY_CLAUDE_MODEL, null)
+            if (apiKey != null && model != null) AiSettings.Claude(apiKey, model) else null
         }
     }
 
@@ -90,6 +118,10 @@ class AiSettingsStore private constructor(context: Context) {
                 is AiSettings.Gemini -> {
                     putString(KEY_GEMINI_API_KEY, settings.apiKey)
                     putString(KEY_GEMINI_MODEL, settings.model)
+                }
+                is AiSettings.Claude -> {
+                    putString(KEY_CLAUDE_API_KEY, settings.apiKey)
+                    putString(KEY_CLAUDE_MODEL, settings.model)
                 }
             }
         }
@@ -108,6 +140,9 @@ class AiSettingsStore private constructor(context: Context) {
         private const val KEY_OLLAMA_MODEL = "model"
         private const val KEY_GEMINI_API_KEY = "gemini_api_key"
         private const val KEY_GEMINI_MODEL = "gemini_model"
+        private const val KEY_CLAUDE_API_KEY = "claude_api_key"
+        private const val KEY_CLAUDE_MODEL = "claude_model"
+        private const val KEY_PARALLEL_REQUESTS = "parallel_requests"
 
         @Volatile
         private var instance: AiSettingsStore? = null

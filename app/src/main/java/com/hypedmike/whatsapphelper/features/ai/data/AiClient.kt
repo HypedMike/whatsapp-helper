@@ -31,6 +31,7 @@ data class ChatMessage(val isFromUser: Boolean, val text: String)
 fun createAiClient(settings: AiSettings): AiClient = when (settings) {
     is AiSettings.Ollama -> OllamaClient(settings)
     is AiSettings.Gemini -> GeminiClient(settings)
+    is AiSettings.Claude -> ClaudeClient(settings)
 }
 
 enum class AiError {
@@ -40,6 +41,9 @@ enum class AiError {
 
     /** The API key is wrong or may not be used. */
     ACCESS_DENIED,
+
+    /** The account has no money left, or reached the limit the user set for it. */
+    NO_CREDIT,
 
     /** Too many questions, or too many users. The same question may work later. */
     BUSY,

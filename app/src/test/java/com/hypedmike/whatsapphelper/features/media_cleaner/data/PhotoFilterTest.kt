@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,5 +54,17 @@ class PhotoFilterTest {
         assertEquals(576 to 1280, fitInto(1080, 2400, 1280))
         assertEquals(800 to 600, fitInto(800, 600, 1280))
         assertEquals(1280 to 1, fitInto(20_000, 2, 1280))
+    }
+
+    @Test
+    fun hashesTheWholeContent() {
+        assertEquals(
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            "abc".byteInputStream().sha256()
+        )
+        val large = ByteArray(200_000)
+        val changed = large.copyOf().also { it[199_999] = 1 }
+        assertEquals(large.inputStream().sha256(), large.inputStream().sha256())
+        assertNotEquals(large.inputStream().sha256(), changed.inputStream().sha256())
     }
 }

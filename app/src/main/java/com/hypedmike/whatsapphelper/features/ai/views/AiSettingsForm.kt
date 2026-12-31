@@ -17,6 +17,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -40,9 +43,11 @@ import com.hypedmike.whatsapphelper.features.ai.data.AiError
 import com.hypedmike.whatsapphelper.features.ai.data.AiException
 import com.hypedmike.whatsapphelper.features.ai.data.AiProvider
 import com.hypedmike.whatsapphelper.features.ai.data.AiSettings
+import com.hypedmike.whatsapphelper.features.ai.data.PARALLEL_REQUESTS
 import com.hypedmike.whatsapphelper.features.ai.data.createAiClient
 import com.hypedmike.whatsapphelper.features.ai.data.parseAiAddress
 import com.hypedmike.whatsapphelper.ui.components.AppButton
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 @get:StringRes
@@ -51,6 +56,7 @@ val AiError.messageRes: Int
         AiError.UNREACHABLE -> R.string.ai_error_unreachable
         AiError.MODEL_NOT_FOUND -> R.string.ai_error_model_not_found
         AiError.ACCESS_DENIED -> R.string.ai_error_access_denied
+        AiError.NO_CREDIT -> R.string.ai_error_no_credit
         AiError.BUSY -> R.string.ai_error_busy
         AiError.REFUSED -> R.string.ai_error_refused
         AiError.BAD_ANSWER -> R.string.ai_error_bad_answer
@@ -61,6 +67,7 @@ val AiProvider.nameRes: Int
     get() = when (this) {
         AiProvider.OLLAMA -> R.string.ai_provider_ollama
         AiProvider.GEMINI -> R.string.ai_provider_gemini
+        AiProvider.CLAUDE -> R.string.ai_provider_claude
     }
 
 private sealed interface ModelSearch {
@@ -123,7 +130,15 @@ private fun ProviderFields(
         mutableStateOf((saved as? AiSettings.Ollama)?.address.orEmpty())
     }
     // Not saveable, because Android would keep a copy of the key outside the app.
-    var apiKey by remember { mutableStateOf((saved as? AiSettings.Gemini)?.apiKey.orEmpty()) }
+    var apiKey by remember {
+        mutableStateOf(
+            when (saved) {
+                is AiSettings.Gemini -> saved.apiKey
+                is AiSettings.Claude -> saved.apiKey
+                is AiSettings.Ollama, null -> ""
+            }
+        )
+    }
     var model by rememberSaveable { mutableStateOf(saved?.model.orEmpty()) }
     var search by remember { mutableStateOf<ModelSearch>(ModelSearch.NotStarted) }
     val scope = rememberCoroutineScope()
@@ -134,6 +149,8 @@ private fun ProviderFields(
             parseAiAddress(typedAddress)?.let { AiSettings.Ollama(it, model.trim()) }
         AiProvider.GEMINI ->
             apiKey.trim().takeIf(::isPossibleApiKey)?.let { AiSettings.Gemini(it, model.trim()) }
+        AiProvider.CLAUDE ->
+            apiKey.trim().takeIf(::isPossibleApiKey)?.let { AiSettings.Claude(it, model.trim()) }
     }
     val isSearching = search == ModelSearch.Running
 
@@ -143,7 +160,7 @@ private fun ProviderFields(
             scope.launch {
                 search = try {
                     val models = createAiClient(entered).imageModels()
-                    // Gemini has many models with different prices, so let the user choose.
+                    // The others have many models with different prices, so let the user choose.
                     if (model.isBlank() && provider == AiProvider.OLLAMA) {
                         model = models.firstOrNull().orEmpty()
                     }
@@ -168,7 +185,25 @@ private fun ProviderFields(
                     text = stringResource(R.string.ai_settings_gemini_privacy),
                     color = MaterialTheme.colorScheme.error
                 )
-                ApiKeyField(apiKey, onChange = { apiKey = it }, enabled = !isSearching)
+                ApiKeyField(
+                    value = apiKey,
+                    onChange = { apiKey = it },
+                    hint = R.string.ai_settings_gemini_key_hint,
+                    enabled = !isSearching
+                )
+            }
+            AiProvider.CLAUDE -> {
+                Text(stringResource(R.string.ai_settings_claude_message))
+                Text(
+                    text = stringResource(R.string.ai_settings_claude_privacy),
+                    color = MaterialTheme.colorScheme.error
+                )
+                ApiKeyField(
+                    value = apiKey,
+                    onChange = { apiKey = it },
+                    hint = R.string.ai_settings_claude_key_hint,
+                    enabled = !isSearching
+                )
             }
         }
         TextButton(onClick = findModels, enabled = entered != null && !isSearching) {
@@ -192,6 +227,26 @@ private fun ProviderFields(
             text = stringResource(if (isSaved) R.string.saved else R.string.save),
             onClick = { entered?.let(onSave) },
             enabled = entered != null && entered.model.isNotEmpty() && !isSaved
+        )
+    }
+}
+
+/** Lets the user choose how many photos are sent to the AI at once. */
+@Composable
+fun ParallelRequestsSetting(count: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.ai_settings_parallel, count)
+    Column(modifier = modifier) {
+        Text(text = label, style = MaterialTheme.typography.titleMedium)
+        Slider(
+            value = count.toFloat(),
+            onValueChange = { onChange(it.roundToInt()) },
+            modifier = Modifier.semantics { contentDescription = label },
+            valueRange = PARALLEL_REQUESTS.first.toFloat()..PARALLEL_REQUESTS.last.toFloat(),
+            steps = PARALLEL_REQUESTS.last - PARALLEL_REQUESTS.first - 1
+        )
+        Text(
+            text = stringResource(R.string.ai_settings_parallel_hint),
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }
@@ -222,14 +277,19 @@ private fun AddressField(value: String, onChange: (String) -> Unit, enabled: Boo
 }
 
 @Composable
-private fun ApiKeyField(value: String, onChange: (String) -> Unit, enabled: Boolean) {
+private fun ApiKeyField(
+    value: String,
+    onChange: (String) -> Unit,
+    @StringRes hint: Int,
+    enabled: Boolean
+) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         label = { Text(stringResource(R.string.ai_settings_api_key)) },
-        supportingText = { Text(stringResource(R.string.ai_settings_api_key_hint)) },
+        supportingText = { Text(stringResource(hint)) },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         singleLine = true

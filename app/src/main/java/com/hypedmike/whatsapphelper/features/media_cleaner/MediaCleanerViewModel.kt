@@ -33,13 +33,15 @@ sealed interface ScanState {
 
     /**
      * [done] of [total] photos were handled, and [current] is with the AI now. [isWaiting] means
-     * that the AI is busy, and will be asked again.
+     * that the AI is busy, and will be asked again. [isRescan] means that the photos already had
+     * a score.
      */
     data class Running(
         val done: Int,
         val total: Int,
         val skipped: Int,
         val current: Photo?,
+        val isRescan: Boolean,
         val isWaiting: Boolean = false
     ) : ScanState
     data class Failed(val error: AiError?) : ScanState
@@ -48,12 +50,13 @@ sealed interface ScanState {
 /** Shared by all screens, so a scan continues when the media cleaner is closed. */
 class MediaCleanerViewModel(application: Application) : AndroidViewModel(application) {
     private val library = PhotoLibrary(application.contentResolver)
+    private val aiSettingsStore = AiSettingsStore.get(application)
     private val scoreStore = PhotoScoreStore(application)
     private var refreshJob: Job? = null
     private var scanJob: Job? = null
 
     /** Null until the user has set up the AI. */
-    var aiSettings by mutableStateOf(AiSettingsStore.get(application).settings.value)
+    var aiSettings by mutableStateOf(aiSettingsStore.settings.value)
         private set
 
     /** Null until the photos are read. */
@@ -62,7 +65,7 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
     var hasLoadingFailed by mutableStateOf(false)
         private set
 
-    /** The scores the chosen model gave. */
+    /** The last score of each scanned photo, whichever model gave it. */
     var scores by mutableStateOf<Map<Photo, PhotoScore>>(emptyMap())
         private set
 
@@ -93,6 +96,17 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
 
     val unscanned: List<Photo> by derivedStateOf { photos.orEmpty().filter { it !in scores } }
 
+    val scanned: List<Photo> by derivedStateOf { photos.orEmpty().filter { it in scores } }
+
+    /** Whether the user is choosing which photos to scan again. */
+    var isChoosingRescan by mutableStateOf(false)
+        private set
+
+    private var rescanChoice by mutableStateOf<Set<Photo>>(emptySet())
+
+    /** The photos the user chose to scan again. */
+    val chosenForRescan: List<Photo> by derivedStateOf { scanned.filter { it in rescanChoice } }
+
     /** What Android should ask the user to confirm now. */
     var deleteRequest by mutableStateOf<PendingIntent?>(null)
         private set
@@ -106,19 +120,13 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
 
     init {
         viewModelScope.launch {
-            AiSettingsStore.get(application).settings.collect { onAiSettingsChanged(it) }
+            aiSettingsStore.settings.collect { onAiSettingsChanged(it) }
         }
     }
 
     private fun onAiSettingsChanged(settings: AiSettings?) {
         if (settings == aiSettings) return
         stopScan()
-        if (settings?.model != aiSettings?.model) {
-            // Scores of different models can't be compared. The right ones are read by refresh,
-            // when the user comes back from the settings.
-            refreshJob?.cancel()
-            scores = emptyMap()
-        }
         aiSettings = settings
     }
 
@@ -128,7 +136,7 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
         refreshJob = viewModelScope.launch {
             try {
                 val found = library.load()
-                val known = aiSettings?.let { scoreStore.load(found, it.model) }.orEmpty()
+                val known = scoreStore.load(found)
                 allPhotos = found
                 // A running scan may have added some meanwhile.
                 scores = known + scores
@@ -143,24 +151,63 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
     }
 
     /** Rates the photos in the chosen dates that have no score yet. */
-    fun startScan() {
+    fun startScan() = scan(unscanned, isRescan = false)
+
+    /** Has the AI rate [photos] that already have a score. Until then, they keep the old one. */
+    fun rescan(photos: List<Photo>) {
+        stopChoosingRescan()
+        scan(photos, isRescan = true)
+    }
+
+    fun startChoosingRescan() {
+        rescanChoice = emptySet()
+        isChoosingRescan = true
+    }
+
+    fun toggleRescan(photo: Photo) {
+        rescanChoice = if (photo in rescanChoice) rescanChoice - photo else rescanChoice + photo
+    }
+
+    fun stopChoosingRescan() {
+        isChoosingRescan = false
+    }
+
+    private fun scan(toScan: List<Photo>, isRescan: Boolean) {
         val settings = aiSettings ?: return
-        val toScan = unscanned
         if (scanJob?.isActive == true || toScan.isEmpty()) return
 
         val scorer = PhotoScorer(createAiClient(settings))
-        var running = ScanState.Running(done = 0, total = toScan.size, skipped = 0, current = null)
+        var running = ScanState.Running(
+            done = 0,
+            total = toScan.size,
+            skipped = 0,
+            current = null,
+            isRescan = isRescan
+        )
         scan = running
         scanJob = viewModelScope.launch {
             try {
-                scanPhotos(toScan, library::readForAi, scorer::score).collect { event ->
+                scanPhotos(
+                    photos = toScan,
+                    parallel = aiSettingsStore.parallelRequests.value,
+                    hashPhoto = library::hash,
+                    recall = { photo, hash ->
+                        if (isRescan) null else scoreStore.recall(photo, hash)
+                    },
+                    readPhoto = library::readForAi,
+                    ratePhoto = scorer::score
+                ).collect { event ->
                     running = when (event) {
                         is ScanEvent.Started -> running.copy(current = event.photo)
                         ScanEvent.Waiting -> running.copy(isWaiting = true)
                         is ScanEvent.Scored -> {
-                            scoreStore.save(event.photo, settings.model, event.score)
+                            scoreStore.save(event.photo, event.hash, settings.model, event.score)
                             scores = scores + (event.photo to event.score)
                             running.copy(done = running.done + 1, isWaiting = false)
+                        }
+                        is ScanEvent.Recalled -> {
+                            scores = scores + (event.photo to event.score)
+                            running.copy(done = running.done + 1)
                         }
                         is ScanEvent.Skipped -> running.copy(
                             done = running.done + 1,
