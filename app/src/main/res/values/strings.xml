@@ -78,4 +78,75 @@
     <string name="speech_model_many_languages">Many languages, recognized automatically</string>
     <string name="language_italian">Italian</string>
     <string name="language_english">English</string>
+    <string name="save">Save</string>
+    <string name="ai_settings_title">AI</string>
+    <string name="ai_settings_none">Not set up</string>
+    <string name="ai_settings_set_up">Set up the AI</string>
+    <string name="ai_settings_message">Enter the address of the computer that runs Ollama. Photos are sent to this address, and nowhere else.</string>
+    <string name="ai_settings_address">Address</string>
+    <string name="ai_settings_address_invalid">This isn\'t a valid address.</string>
+    <string name="ai_settings_find_models">Find models</string>
+    <string name="ai_settings_no_models">Ollama has no models that can look at images. Download one on your computer first.</string>
+    <string name="ai_settings_model">Model</string>
+    <string name="ai_settings_model_hint">It must be able to look at images.</string>
+    <string name="ai_error_unreachable">The AI didn\'t answer. Check the address, that Ollama is running and accepts connections from other devices, that your phone is in the same network, and that this app has access to nearby devices.</string>
+    <string name="ai_error_model_not_found">The AI doesn\'t have this model. Choose another one.</string>
+    <string name="ai_error_bad_answer">The AI\'s answers can\'t be used. Try another model.</string>
+    <string name="media_cleaner_title">Media Cleaner</string>
+    <string name="media_cleaner_needs_access">To find photos you don\'t need, this app needs access to the photos on your phone. They are only sent to the AI you set up.</string>
+    <string name="media_cleaner_allow_access">Allow access</string>
+    <string name="media_cleaner_access_hint">If nothing happens, allow access to photos in the Android settings of this app.</string>
+    <string name="media_cleaner_partial_access">You only allowed some photos, so the others aren\'t included.</string>
+    <string name="media_cleaner_allow_more">Allow more photos</string>
+    <string name="media_cleaner_dates">Dates</string>
+    <string name="media_cleaner_dates_all">All dates</string>
+    <string name="media_cleaner_dates_choose">Choose</string>
+    <string name="media_cleaner_loading">Reading photos…</string>
+    <string name="media_cleaner_load_error">Your photos couldn\'t be read.</string>
+    <string name="media_cleaner_no_photos">No photos in these dates.</string>
+    <string name="media_cleaner_all_scanned">All photos in these dates are scanned.</string>
+    <plurals name="media_cleaner_unscanned">
+        <item quantity="one">%1$d of %2$d photo isn\'t scanned yet.</item>
+        <item quantity="other">%1$d of %2$d photos aren\'t scanned yet.</item>
+    </plurals>
+    <plurals name="media_cleaner_scan">
+        <item quantity="one">Scan %d photo</item>
+        <item quantity="other">Scan %d photos</item>
+    </plurals>
+    <string name="media_cleaner_scanning">Scanned %1$d of %2$d</string>
+    <string name="media_cleaner_keep_open">Keep the app open. You can stop and continue later.</string>
+    <string name="media_cleaner_stop">Stop</string>
+    <string name="media_cleaner_scan_error">The scan stopped because of an error.</string>
+    <plurals name="media_cleaner_skipped">
+        <item quantity="one">%d photo couldn\'t be scanned.</item>
+        <item quantity="other">%d photos couldn\'t be scanned.</item>
+    </plurals>
+    <string name="media_cleaner_filter_memory">Core memory: %1$d–%2$d%%</string>
+    <string name="media_cleaner_filter_importance">Important: %1$d–%2$d%%</string>
+    <string name="media_cleaner_filter_people">People: %1$d–%2$d</string>
+    <string name="media_cleaner_filter_people_or_more">People: %1$d–%2$d or more</string>
+    <plurals name="media_cleaner_matches">
+        <item quantity="one">%d photo matches</item>
+        <item quantity="other">%d photos match</item>
+    </plurals>
+    <string name="media_cleaner_score_memory">Memory %d%%</string>
+    <string name="media_cleaner_score_importance">Important %d%%</string>
+    <plurals name="media_cleaner_score_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="media_cleaner_select">Select %s to delete it</string>
+    <plurals name="media_cleaner_delete">
+        <item quantity="one">Delete %1$d photo (%2$s)</item>
+        <item quantity="other">Delete %1$d photos (%2$s)</item>
+    </plurals>
+    <plurals name="media_cleaner_delete_title">
+        <item quantity="one">Delete %d photo?</item>
+        <item quantity="other">Delete %d photos?</item>
+    </plurals>
+    <string name="media_cleaner_trash">Move to trash</string>
+    <string name="media_cleaner_trash_description">You can restore them for about 30 days, for example in Google Photos or Files. Until then they still take up space.</string>
+    <string name="media_cleaner_delete_permanently">Delete permanently</string>
+    <string name="media_cleaner_delete_permanently_description">Frees up the space now. You can\'t undo this.</string>
+    <string name="media_cleaner_delete_error">The photos couldn\'t be deleted.</string>
 </resources>

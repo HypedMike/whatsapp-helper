@@ -50,6 +50,10 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        // So that logging does nothing instead of failing.
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         // sherpa-onnx's C and C++ interfaces. Only the Kotlin one is used.
         jniLibs.excludes += setOf("**/libsherpa-onnx-c-api.so", "**/libsherpa-onnx-cxx-api.so")
@@ -70,6 +74,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.sherpa.onnx) { artifact { type = "aar" } }
     testImplementation(libs.junit)
+    // Android's own version doesn't work in unit tests.
+    testImplementation(libs.json)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
