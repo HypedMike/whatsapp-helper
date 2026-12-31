@@ -26,6 +26,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.home.views.HomeView
+import com.hypedmike.whatsapphelper.features.media_cleaner.MediaCleanerViewModel
+import com.hypedmike.whatsapphelper.features.media_cleaner.views.MediaCleanerView
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaFile
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaType
@@ -46,6 +48,7 @@ private object Routes {
     const val MEDIA_FILES = "media_visualizer/{type}/{date}"
     const val MEDIA_FILE = "media_file/{type}/{id}?name={name}"
     const val MESSAGES_GRAVEYARD = "messages_graveyard"
+    const val MEDIA_CLEANER = "media_cleaner"
 
     fun mediaDays(type: MediaType) = "media_visualizer/${type.name}"
     fun mediaFiles(type: MediaType, date: LocalDate) = "media_visualizer/${type.name}/$date"
@@ -72,6 +75,7 @@ private fun screenTitle(entry: NavBackStackEntry?): String = when (entry?.destin
     Routes.MEDIA_FILES -> entry.date.toDisplayDate()
     Routes.MEDIA_FILE -> entry.fileName
     Routes.MESSAGES_GRAVEYARD -> stringResource(R.string.messages_graveyard_title)
+    Routes.MEDIA_CLEANER -> stringResource(R.string.media_cleaner_title)
     else -> stringResource(R.string.app_name)
 }
 
@@ -80,6 +84,7 @@ private fun screenTitle(entry: NavBackStackEntry?): String = when (entry?.destin
 fun AppNavigation() {
     val mediaViewModel: MediaVisualizerViewModel = viewModel()
     val speechModelsViewModel: SpeechModelsViewModel = viewModel()
+    val mediaCleanerViewModel: MediaCleanerViewModel = viewModel()
     // Look for new files every time the app is opened or comes back to the foreground.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.refresh() }
 
@@ -125,6 +130,9 @@ fun AppNavigation() {
                     onOpenMessagesGraveyard = {
                         navController.navigate(Routes.MESSAGES_GRAVEYARD) { launchSingleTop = true }
                     },
+                    onOpenMediaCleaner = {
+                        navController.navigate(Routes.MEDIA_CLEANER) { launchSingleTop = true }
+                    },
                     mediaState = mediaViewModel.state,
                     onOpenMediaFolder = { type, date ->
                         navController.navigate(Routes.mediaFiles(type, date)) {
@@ -134,6 +142,7 @@ fun AppNavigation() {
                 )
             }
             composable(Routes.MESSAGES_GRAVEYARD) { MessagesGraveyardView() }
+            composable(Routes.MEDIA_CLEANER) { MediaCleanerView(mediaCleanerViewModel) }
             composable(Routes.MEDIA_VISUALIZER) {
                 MediaVisualizerView(
                     viewModel = mediaViewModel,

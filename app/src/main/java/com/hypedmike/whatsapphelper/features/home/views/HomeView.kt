@@ -28,6 +28,7 @@ import java.time.LocalDate
 fun HomeView(
     onOpenMediaVisualizer: () -> Unit,
     onOpenMessagesGraveyard: () -> Unit,
+    onOpenMediaCleaner: () -> Unit,
     mediaState: MediaState,
     onOpenMediaFolder: (MediaType, LocalDate) -> Unit,
     modifier: Modifier = Modifier
@@ -46,6 +47,10 @@ fun HomeView(
             text = stringResource(R.string.messages_graveyard_title),
             onClick = onOpenMessagesGraveyard
         )
+        AppButton(
+            text = stringResource(R.string.media_cleaner_title),
+            onClick = onOpenMediaCleaner
+        )
         RecentMediaSection(state = mediaState, onOpenFolder = onOpenMediaFolder)
     }
 }
@@ -57,6 +62,7 @@ fun HomeViewPreview() {
         HomeView(
             onOpenMediaVisualizer = {},
             onOpenMessagesGraveyard = {},
+            onOpenMediaCleaner = {},
             mediaState = MediaState.NotLoaded,
             onOpenMediaFolder = { _, _ -> }
         )
