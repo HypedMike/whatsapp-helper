@@ -3,6 +3,8 @@ package com.hypedmike.whatsapphelper.features.media_cleaner.data
 import com.hypedmike.whatsapphelper.features.ai.data.AiClient
 import com.hypedmike.whatsapphelper.features.ai.data.AiError
 import com.hypedmike.whatsapphelper.features.ai.data.AiException
+import com.hypedmike.whatsapphelper.features.ai.data.ChatMessage
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -18,6 +20,7 @@ class PhotoScorerTest {
                 jpeg: ByteArray,
                 answerSchema: JSONObject
             ) = JSONObject(answer)
+            override fun chat(messages: List<ChatMessage>) = emptyFlow<String>()
         }
         PhotoScorer(ai).score(byteArrayOf())
     }

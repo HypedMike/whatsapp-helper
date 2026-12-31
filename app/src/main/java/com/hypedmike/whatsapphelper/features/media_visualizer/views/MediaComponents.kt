@@ -65,6 +65,13 @@ internal fun Instant.toDisplayDateTime(): String =
 internal fun Instant.toDisplayTime(): String =
     atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
 
+@get:StringRes
+internal val SortOrder.nameRes: Int
+    get() = when (this) {
+        SortOrder.LATEST_FIRST -> R.string.sort_latest_first
+        SortOrder.OLDEST_FIRST -> R.string.sort_oldest_first
+    }
+
 /** [fileCount] is null while it isn't known yet. */
 @Composable
 internal fun FolderRow(name: String, fileCount: Int?, onClick: () -> Unit) {
@@ -162,12 +169,7 @@ private fun SortButton(sortOrder: SortOrder, onClick: () -> Unit, modifier: Modi
             modifier = Modifier.size(18.dp)
         )
         Text(
-            text = stringResource(
-                when (sortOrder) {
-                    SortOrder.LATEST_FIRST -> R.string.sort_latest_first
-                    SortOrder.OLDEST_FIRST -> R.string.sort_oldest_first
-                }
-            ),
+            text = stringResource(sortOrder.nameRes),
             modifier = Modifier.padding(start = 8.dp)
         )
     }

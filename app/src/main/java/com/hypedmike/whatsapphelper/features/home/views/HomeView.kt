@@ -29,6 +29,7 @@ fun HomeView(
     onOpenMediaVisualizer: () -> Unit,
     onOpenMessagesGraveyard: () -> Unit,
     onOpenMediaCleaner: () -> Unit,
+    onOpenAiChat: () -> Unit,
     mediaState: MediaState,
     onOpenMediaFolder: (MediaType, LocalDate) -> Unit,
     modifier: Modifier = Modifier
@@ -51,6 +52,7 @@ fun HomeView(
             text = stringResource(R.string.media_cleaner_title),
             onClick = onOpenMediaCleaner
         )
+        AppButton(text = stringResource(R.string.ai_chat_title), onClick = onOpenAiChat)
         RecentMediaSection(state = mediaState, onOpenFolder = onOpenMediaFolder)
     }
 }
@@ -63,6 +65,7 @@ fun HomeViewPreview() {
             onOpenMediaVisualizer = {},
             onOpenMessagesGraveyard = {},
             onOpenMediaCleaner = {},
+            onOpenAiChat = {},
             mediaState = MediaState.NotLoaded,
             onOpenMediaFolder = { _, _ -> }
         )

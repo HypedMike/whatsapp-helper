@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.hypedmike.whatsapphelper.R
-import com.hypedmike.whatsapphelper.features.ai.views.AiSettingsDialog
 import com.hypedmike.whatsapphelper.features.ai.views.messageRes
 import com.hypedmike.whatsapphelper.features.ai.views.withLocalNetworkAccess
 import com.hypedmike.whatsapphelper.features.media_cleaner.MediaCleanerViewModel
@@ -58,7 +57,7 @@ import kotlin.math.roundToInt
 
 /** Rates the photos on the phone with AI, then deletes the ones the user doesn't need. */
 @Composable
-fun MediaCleanerView(viewModel: MediaCleanerViewModel) {
+fun MediaCleanerView(viewModel: MediaCleanerViewModel, onOpenAiSettings: () -> Unit) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(context.photoAccess()) }
 
@@ -104,6 +103,7 @@ fun MediaCleanerView(viewModel: MediaCleanerViewModel) {
     } else {
         MediaCleanerContent(
             viewModel = viewModel,
+            onOpenAiSettings = onOpenAiSettings,
             // Null when there is nothing more to allow.
             onAllowMore = requestAccess.takeIf { access == PhotoAccess.PARTIAL }
         )
@@ -121,8 +121,11 @@ private fun KeepScreenOn() {
 }
 
 @Composable
-private fun MediaCleanerContent(viewModel: MediaCleanerViewModel, onAllowMore: (() -> Unit)?) {
-    var isEditingAi by rememberSaveable { mutableStateOf(false) }
+private fun MediaCleanerContent(
+    viewModel: MediaCleanerViewModel,
+    onOpenAiSettings: () -> Unit,
+    onAllowMore: (() -> Unit)?
+) {
     var isChoosingDates by rememberSaveable { mutableStateOf(false) }
     var opened by remember { mutableStateOf<Photo?>(null) }
     // What was selected when the user pressed delete: a running scan may select more photos.
@@ -139,7 +142,7 @@ private fun MediaCleanerContent(viewModel: MediaCleanerViewModel, onAllowMore: (
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             fullWidthItem {
-                AiRow(viewModel, onClick = { isEditingAi = true })
+                AiRow(viewModel, onClick = onOpenAiSettings)
             }
             fullWidthItem {
                 DatesRow(viewModel, onClick = { isChoosingDates = true })
@@ -155,7 +158,7 @@ private fun MediaCleanerContent(viewModel: MediaCleanerViewModel, onAllowMore: (
                 }
             }
             fullWidthItem {
-                ScanSection(viewModel, onSetUpAi = { isEditingAi = true })
+                ScanSection(viewModel, onSetUpAi = onOpenAiSettings)
             }
             if (viewModel.photos.orEmpty().size > viewModel.unscanned.size) {
                 fullWidthItem {
@@ -197,13 +200,6 @@ private fun MediaCleanerContent(viewModel: MediaCleanerViewModel, onAllowMore: (
         }
     }
 
-    if (isEditingAi) {
-        AiSettingsDialog(
-            settings = viewModel.aiSettings,
-            onSave = viewModel::saveAiSettings,
-            onDismiss = { isEditingAi = false }
-        )
-    }
     if (isChoosingDates) {
         DateRangeDialog(
             range = viewModel.dateRange,

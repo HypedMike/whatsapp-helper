@@ -45,12 +45,11 @@ sealed interface ScanState {
 class MediaCleanerViewModel(application: Application) : AndroidViewModel(application) {
     private val library = PhotoLibrary(application.contentResolver)
     private val scoreStore = PhotoScoreStore(application)
-    private val settingsStore = AiSettingsStore(application)
     private var refreshJob: Job? = null
     private var scanJob: Job? = null
 
     /** Null until the user has set up the AI. */
-    var aiSettings by mutableStateOf(settingsStore.load())
+    var aiSettings by mutableStateOf(AiSettingsStore.get(application).settings.value)
         private set
 
     /** Null until the photos are read. */
@@ -101,15 +100,22 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
     var hasDeletingFailed by mutableStateOf(false)
         private set
 
-    fun saveAiSettings(settings: AiSettings) {
+    init {
+        viewModelScope.launch {
+            AiSettingsStore.get(application).settings.collect { onAiSettingsChanged(it) }
+        }
+    }
+
+    private fun onAiSettingsChanged(settings: AiSettings?) {
         if (settings == aiSettings) return
         stopScan()
-        settingsStore.save(settings)
-        // Scores of different models can't be compared.
-        if (settings.model != aiSettings?.model) scores = emptyMap()
+        if (settings?.model != aiSettings?.model) {
+            // Scores of different models can't be compared. The right ones are read by refresh,
+            // when the user comes back from the settings.
+            refreshJob?.cancel()
+            scores = emptyMap()
+        }
         aiSettings = settings
-        scan = ScanState.Idle()
-        refresh()
     }
 
     /** Reads the photos again. Call it only when the app may read them. */
