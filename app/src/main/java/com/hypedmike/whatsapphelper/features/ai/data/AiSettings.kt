@@ -10,8 +10,24 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val OLLAMA_PORT = 11434
 
-/** [address] is a complete one, as returned by [parseAiAddress]. */
-data class AiSettings(val address: String, val model: String)
+enum class AiProvider { OLLAMA, GEMINI }
+
+sealed interface AiSettings {
+    val provider: AiProvider
+    val model: String
+
+    /** [address] is a complete one, as returned by [parseAiAddress]. */
+    data class Ollama(val address: String, override val model: String) : AiSettings {
+        override val provider get() = AiProvider.OLLAMA
+    }
+
+    data class Gemini(val apiKey: String, override val model: String) : AiSettings {
+        override val provider get() = AiProvider.GEMINI
+
+        // Keeps the key out of logs.
+        override fun toString() = "Gemini(model=$model)"
+    }
+}
 
 /**
  * Completes an address typed by the user, for example "192.168.1.10" to
@@ -37,31 +53,61 @@ fun parseAiAddress(typed: String): String? {
     return "$scheme://${uri.host}$port${uri.path.orEmpty().trimEnd('/')}"
 }
 
-/** Remembers the settings across restarts. Shared by all features that use the AI. */
+/**
+ * Remembers the settings across restarts. Shared by all features that use the AI. They are in the
+ * app's private storage, and excluded from cloud backups because of the API key.
+ */
 class AiSettingsStore private constructor(context: Context) {
     private val preferences = context.getSharedPreferences("ai", Context.MODE_PRIVATE)
-    private val current = MutableStateFlow(load())
+    private val current = MutableStateFlow(load(loadProvider()))
 
     /** Null until the user has set up the AI. */
     val settings: StateFlow<AiSettings?> = current.asStateFlow()
 
+    /** What was last saved for [provider], even if another one is used now. */
+    fun load(provider: AiProvider): AiSettings? = when (provider) {
+        AiProvider.OLLAMA -> {
+            val address = preferences.getString(KEY_OLLAMA_ADDRESS, null)
+            val model = preferences.getString(KEY_OLLAMA_MODEL, null)
+            if (address != null && model != null) AiSettings.Ollama(address, model) else null
+        }
+        AiProvider.GEMINI -> {
+            val apiKey = preferences.getString(KEY_GEMINI_API_KEY, null)
+            val model = preferences.getString(KEY_GEMINI_MODEL, null)
+            if (apiKey != null && model != null) AiSettings.Gemini(apiKey, model) else null
+        }
+    }
+
+    /** Uses [settings] from now on. */
     fun save(settings: AiSettings) {
         preferences.edit {
-            putString(KEY_ADDRESS, settings.address)
-            putString(KEY_MODEL, settings.model)
+            putString(KEY_PROVIDER, settings.provider.name)
+            when (settings) {
+                is AiSettings.Ollama -> {
+                    putString(KEY_OLLAMA_ADDRESS, settings.address)
+                    putString(KEY_OLLAMA_MODEL, settings.model)
+                }
+                is AiSettings.Gemini -> {
+                    putString(KEY_GEMINI_API_KEY, settings.apiKey)
+                    putString(KEY_GEMINI_MODEL, settings.model)
+                }
+            }
         }
         current.value = settings
     }
 
-    private fun load(): AiSettings? {
-        val address = preferences.getString(KEY_ADDRESS, null) ?: return null
-        val model = preferences.getString(KEY_MODEL, null) ?: return null
-        return AiSettings(address, model)
+    private fun loadProvider(): AiProvider {
+        val saved = preferences.getString(KEY_PROVIDER, null)
+        // Earlier versions only supported Ollama.
+        return AiProvider.entries.firstOrNull { it.name == saved } ?: AiProvider.OLLAMA
     }
 
     companion object {
-        private const val KEY_ADDRESS = "address"
-        private const val KEY_MODEL = "model"
+        private const val KEY_PROVIDER = "provider"
+        private const val KEY_OLLAMA_ADDRESS = "address"
+        private const val KEY_OLLAMA_MODEL = "model"
+        private const val KEY_GEMINI_API_KEY = "gemini_api_key"
+        private const val KEY_GEMINI_MODEL = "gemini_model"
 
         @Volatile
         private var instance: AiSettingsStore? = null

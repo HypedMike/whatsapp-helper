@@ -31,12 +31,16 @@ sealed interface ScanState {
     /** [skipped] is how many photos the last scan couldn't rate. */
     data class Idle(val skipped: Int = 0) : ScanState
 
-    /** [done] of [total] photos were handled, and [current] is with the AI now. */
+    /**
+     * [done] of [total] photos were handled, and [current] is with the AI now. [isWaiting] means
+     * that the AI is busy, and will be asked again.
+     */
     data class Running(
         val done: Int,
         val total: Int,
         val skipped: Int,
-        val current: Photo?
+        val current: Photo?,
+        val isWaiting: Boolean = false
     ) : ScanState
     data class Failed(val error: AiError?) : ScanState
 }
@@ -152,14 +156,16 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
                 scanPhotos(toScan, library::readForAi, scorer::score).collect { event ->
                     running = when (event) {
                         is ScanEvent.Started -> running.copy(current = event.photo)
+                        ScanEvent.Waiting -> running.copy(isWaiting = true)
                         is ScanEvent.Scored -> {
                             scoreStore.save(event.photo, settings.model, event.score)
                             scores = scores + (event.photo to event.score)
-                            running.copy(done = running.done + 1)
+                            running.copy(done = running.done + 1, isWaiting = false)
                         }
                         is ScanEvent.Skipped -> running.copy(
                             done = running.done + 1,
-                            skipped = running.skipped + 1
+                            skipped = running.skipped + 1,
+                            isWaiting = false
                         )
                     }
                     scan = running

@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.hypedmike.whatsapphelper.R
+import com.hypedmike.whatsapphelper.features.ai.data.AiProvider
 import com.hypedmike.whatsapphelper.features.ai.data.ChatMessage
 import com.hypedmike.whatsapphelper.features.ai.views.messageRes
 import com.hypedmike.whatsapphelper.features.ai.views.withLocalNetworkAccess
@@ -57,7 +58,7 @@ fun AiChatView(viewModel: AiChatViewModel, onOpenAiSettings: () -> Unit) {
 
     var draft by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
-    val send = withLocalNetworkAccess {
+    val send = withLocalNetworkAccess(settings?.provider) {
         viewModel.send(draft)
         draft = ""
         listState.requestScrollToItem(0)
@@ -96,7 +97,7 @@ fun AiChatView(viewModel: AiChatViewModel, onOpenAiSettings: () -> Unit) {
                     }
                 }
                 if (viewModel.canRetry) {
-                    item { RetrySection(viewModel) }
+                    item { RetrySection(viewModel, settings?.provider) }
                 }
                 items(viewModel.messages.asReversed()) { message: ChatMessage ->
                     MessageBubble(message.text, message.isFromUser)
@@ -138,8 +139,8 @@ fun AiChatView(viewModel: AiChatViewModel, onOpenAiSettings: () -> Unit) {
 }
 
 @Composable
-private fun RetrySection(viewModel: AiChatViewModel) {
-    val retry = withLocalNetworkAccess(viewModel::retry)
+private fun RetrySection(viewModel: AiChatViewModel, provider: AiProvider?) {
+    val retry = withLocalNetworkAccess(provider, viewModel::retry)
     Column {
         viewModel.error?.let {
             Text(text = stringResource(it.messageRes), color = MaterialTheme.colorScheme.error)

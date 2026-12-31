@@ -27,13 +27,25 @@ interface AiClient {
 
 data class ChatMessage(val isFromUser: Boolean, val text: String)
 
-/** The client for the AI the user set up. To support another provider, choose it here. */
-fun createAiClient(settings: AiSettings): AiClient = OllamaClient(settings)
+/** The client for the AI the user set up. */
+fun createAiClient(settings: AiSettings): AiClient = when (settings) {
+    is AiSettings.Ollama -> OllamaClient(settings)
+    is AiSettings.Gemini -> GeminiClient(settings)
+}
 
 enum class AiError {
     /** There was no answer at all. */
     UNREACHABLE,
     MODEL_NOT_FOUND,
+
+    /** The API key is wrong or may not be used. */
+    ACCESS_DENIED,
+
+    /** Too many questions, or too many users. The same question may work later. */
+    BUSY,
+
+    /** The AI doesn't want to answer this question. Others may work. */
+    REFUSED,
 
     /** There was an answer, but it can't be used. The next question may still work. */
     BAD_ANSWER

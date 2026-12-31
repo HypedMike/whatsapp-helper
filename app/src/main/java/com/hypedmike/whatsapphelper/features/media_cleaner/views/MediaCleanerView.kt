@@ -46,6 +46,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import com.hypedmike.whatsapphelper.R
 import com.hypedmike.whatsapphelper.features.ai.views.messageRes
+import com.hypedmike.whatsapphelper.features.ai.views.nameRes
 import com.hypedmike.whatsapphelper.features.ai.views.withLocalNetworkAccess
 import com.hypedmike.whatsapphelper.features.media_cleaner.MediaCleanerViewModel
 import com.hypedmike.whatsapphelper.features.media_cleaner.ScanState
@@ -236,7 +237,7 @@ private fun AiRow(viewModel: MediaCleanerViewModel, onClick: () -> Unit) {
                 if (settings == null) {
                     stringResource(R.string.ai_settings_none)
                 } else {
-                    "${settings.model} · ${settings.address}"
+                    "${stringResource(settings.provider.nameRes)} · ${settings.model}"
                 }
             )
         },
@@ -268,7 +269,7 @@ private fun DatesRow(viewModel: MediaCleanerViewModel, onClick: () -> Unit) {
 
 @Composable
 private fun ScanSection(viewModel: MediaCleanerViewModel, onSetUpAi: () -> Unit) {
-    val startScan = withLocalNetworkAccess(viewModel::startScan)
+    val startScan = withLocalNetworkAccess(viewModel.aiSettings?.provider, viewModel::startScan)
     val photos = viewModel.photos
     val unscanned = viewModel.unscanned.size
 
@@ -338,7 +339,13 @@ private fun ScanProgress(scan: ScanState.Running) {
                 modifier = Modifier.fillMaxWidth()
             )
             Text(
-                text = stringResource(R.string.media_cleaner_keep_open),
+                text = stringResource(
+                    if (scan.isWaiting) {
+                        R.string.media_cleaner_waiting
+                    } else {
+                        R.string.media_cleaner_keep_open
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall
             )
         }

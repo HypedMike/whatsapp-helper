@@ -90,7 +90,12 @@ private fun AiTab() {
     val context = LocalContext.current
     val store = remember(context) { AiSettingsStore.get(context) }
     val settings by store.settings.collectAsState()
-    AiSettingsForm(settings = settings, onSave = store::save, modifier = Modifier.padding(16.dp))
+    AiSettingsForm(
+        current = settings,
+        savedFor = store::load,
+        onSave = store::save,
+        modifier = Modifier.padding(16.dp)
+    )
 }
 
 @Composable
