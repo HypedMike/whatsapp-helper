@@ -7,11 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -38,6 +35,7 @@ import com.hypedmike.whatsapphelper.features.ai.data.AiException
 import com.hypedmike.whatsapphelper.features.ai.data.AiSettings
 import com.hypedmike.whatsapphelper.features.ai.data.createAiClient
 import com.hypedmike.whatsapphelper.features.ai.data.parseAiAddress
+import com.hypedmike.whatsapphelper.ui.components.AppButton
 import kotlinx.coroutines.launch
 
 @get:StringRes
@@ -57,16 +55,18 @@ private sealed interface ModelSearch {
 
 /** Lets the user enter where their AI is and which model to use. [settings] are the current ones. */
 @Composable
-fun AiSettingsDialog(
+fun AiSettingsForm(
     settings: AiSettings?,
     onSave: (AiSettings) -> Unit,
-    onDismiss: () -> Unit
+    modifier: Modifier = Modifier
 ) {
     var typedAddress by rememberSaveable { mutableStateOf(settings?.address.orEmpty()) }
     var model by rememberSaveable { mutableStateOf(settings?.model.orEmpty()) }
     var search by remember { mutableStateOf<ModelSearch>(ModelSearch.NotStarted) }
     val scope = rememberCoroutineScope()
     val address = parseAiAddress(typedAddress)
+    // Null while something is missing.
+    val entered = address?.takeIf { model.isNotBlank() }?.let { AiSettings(it, model.trim()) }
 
     val findModels = withLocalNetworkAccess {
         if (address != null) {
@@ -84,67 +84,50 @@ fun AiSettingsDialog(
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.ai_settings_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(stringResource(R.string.ai_settings_message))
-                OutlinedTextField(
-                    value = typedAddress,
-                    onValueChange = { typedAddress = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = search != ModelSearch.Running,
-                    label = { Text(stringResource(R.string.ai_settings_address)) },
-                    placeholder = { Text("192.168.1.10:11434") },
-                    supportingText = if (typedAddress.isNotBlank() && address == null) {
-                        { Text(stringResource(R.string.ai_settings_address_invalid)) }
-                    } else {
-                        null
-                    },
-                    isError = typedAddress.isNotBlank() && address == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                    singleLine = true
-                )
-                TextButton(
-                    onClick = findModels,
-                    enabled = address != null && search != ModelSearch.Running
-                ) {
-                    Text(stringResource(R.string.ai_settings_find_models))
-                }
-                SearchResult(search, selected = model, onSelect = { model = it })
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.ai_settings_model)) },
-                    supportingText = { Text(stringResource(R.string.ai_settings_model_hint)) },
-                    keyboardOptions = KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false
-                    ),
-                    singleLine = true
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (address != null) onSave(AiSettings(address, model.trim()))
-                    onDismiss()
-                },
-                enabled = address != null && model.isNotBlank()
-            ) {
-                Text(stringResource(R.string.save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.ai_settings_message))
+        OutlinedTextField(
+            value = typedAddress,
+            onValueChange = { typedAddress = it },
+            modifier = Modifier.fillMaxWidth(),
+            enabled = search != ModelSearch.Running,
+            label = { Text(stringResource(R.string.ai_settings_address)) },
+            placeholder = { Text("192.168.1.10:11434") },
+            supportingText = if (typedAddress.isNotBlank() && address == null) {
+                { Text(stringResource(R.string.ai_settings_address_invalid)) }
+            } else {
+                null
+            },
+            isError = typedAddress.isNotBlank() && address == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            singleLine = true
+        )
+        TextButton(
+            onClick = findModels,
+            enabled = address != null && search != ModelSearch.Running
+        ) {
+            Text(stringResource(R.string.ai_settings_find_models))
         }
-    )
+        SearchResult(search, selected = model, onSelect = { model = it })
+        OutlinedTextField(
+            value = model,
+            onValueChange = { model = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.ai_settings_model)) },
+            supportingText = { Text(stringResource(R.string.ai_settings_model_hint)) },
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false
+            ),
+            singleLine = true
+        )
+        val isSaved = entered != null && entered == settings
+        AppButton(
+            text = stringResource(if (isSaved) R.string.saved else R.string.save),
+            onClick = { entered?.let(onSave) },
+            enabled = entered != null && !isSaved
+        )
+    }
 }
 
 @Composable

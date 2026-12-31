@@ -64,8 +64,6 @@ fun MessagesGraveyardView(
     // Asks once each time the page is opened. After that, the button on the page remains.
     var askForAccess by rememberSaveable { mutableStateOf(true) }
 
-    var onlyTombstones by rememberSaveable { mutableStateOf(true) }
-
     // Also runs when the user comes back from the settings.
     LifecycleResumeEffect(viewModel) {
         viewModel.refreshAccess()
@@ -82,8 +80,8 @@ fun MessagesGraveyardView(
         hasAccess = viewModel.hasAccess,
         hasMediaDirectory = viewModel.hasMediaDirectory,
         messages = viewModel.messages,
-        onlyTombstones = onlyTombstones,
-        onOnlyTombstonesChange = { onlyTombstones = it },
+        onlyTombstones = viewModel.onlyTombstones,
+        onOnlyTombstonesChange = viewModel::showOnlyTombstones,
         onOpenSettings = openSettings,
         selectedAudioId = player.file?.documentId,
         isPlaying = player.isPlaying,
@@ -157,21 +155,7 @@ private fun MessagesGraveyardContent(
                 modifier = Modifier.padding(16.dp)
             )
         }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = onlyTombstones,
-                    role = Role.Switch,
-                    onValueChange = onOnlyTombstonesChange
-                )
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.messages_graveyard_only_tombstones))
-            Switch(checked = onlyTombstones, onCheckedChange = null)
-        }
+        OnlyTombstonesSwitch(onlyTombstones, onOnlyTombstonesChange)
         if (hasAccess && shown?.isEmpty() == true) {
             Text(
                 text = stringResource(
@@ -193,6 +177,21 @@ private fun MessagesGraveyardContent(
             }
         }
         playerBar()
+    }
+}
+
+@Composable
+fun OnlyTombstonesSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(stringResource(R.string.messages_graveyard_only_tombstones))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

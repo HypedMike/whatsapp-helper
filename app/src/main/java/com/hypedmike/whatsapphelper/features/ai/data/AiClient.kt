@@ -1,8 +1,9 @@
 package com.hypedmike.whatsapphelper.features.ai.data
 
+import kotlinx.coroutines.flow.Flow
 import org.json.JSONObject
 
-/** An AI that can be asked about images. Any feature can use it without knowing who provides it. */
+/** An AI to chat with and ask about images. Any feature can use it without knowing who provides it. */
 interface AiClient {
     /** The names of the available models that can look at images. Throws [AiException]. */
     suspend fun imageModels(): List<String>
@@ -16,7 +17,15 @@ interface AiClient {
         jpeg: ByteArray,
         answerSchema: JSONObject
     ): JSONObject
+
+    /**
+     * Continues the conversation in [messages], oldest first. Emits the answer piece by piece as
+     * it is written. Fails with an [AiException].
+     */
+    fun chat(messages: List<ChatMessage>): Flow<String>
 }
+
+data class ChatMessage(val isFromUser: Boolean, val text: String)
 
 /** The client for the AI the user set up. To support another provider, choose it here. */
 fun createAiClient(settings: AiSettings): AiClient = OllamaClient(settings)

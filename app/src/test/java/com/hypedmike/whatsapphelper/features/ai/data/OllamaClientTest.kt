@@ -9,6 +9,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -99,6 +100,39 @@ class OllamaClientTest {
         // The last one is what older versions of Ollama answer.
         assertEquals(listOf("gemma3:4b", "llava"), runBlocking { client.imageModels() })
         assertEquals("/api/tags", path)
+    }
+
+    private fun chat(vararg texts: String): List<String> = runBlocking {
+        client.chat(texts.mapIndexed { i, text -> ChatMessage(i % 2 == 0, text) }).toList()
+    }
+
+    private fun piece(text: String, done: Boolean = false) =
+        """{"message": {"role": "assistant", "content": "$text"}, "done": $done}"""
+
+    @Test
+    fun chatsWithTheWholeConversation() {
+        answer = listOf(piece("Hel"), piece("lo"), piece("", done = true)).joinToString("\n")
+
+        assertEquals(listOf("Hel", "lo"), chat("Hi", "Yes?", "Say hello"))
+
+        val sent = JSONObject(body)
+        assertTrue(sent.getBoolean("stream"))
+        val messages = sent.getJSONArray("messages")
+        assertEquals(
+            listOf("user" to "Hi", "assistant" to "Yes?", "user" to "Say hello"),
+            (0 until messages.length()).map(messages::getJSONObject)
+                .map { it.getString("role") to it.getString("content") }
+        )
+    }
+
+    @Test
+    fun reportsAChatAnswerThatFailsHalfway() {
+        answer = piece("Hel") + "\n" + """{"error": "out of memory"}"""
+        assertEquals(AiError.BAD_ANSWER, errorOf { chat("Hi") })
+        answer = piece("Hel")
+        assertEquals(AiError.UNREACHABLE, errorOf { chat("Hi") })
+        status = 404
+        assertEquals(AiError.MODEL_NOT_FOUND, errorOf { chat("Hi") })
     }
 
     @Test

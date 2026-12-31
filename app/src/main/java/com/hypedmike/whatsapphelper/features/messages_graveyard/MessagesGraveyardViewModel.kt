@@ -13,11 +13,14 @@ import androidx.lifecycle.viewModelScope
 import com.hypedmike.whatsapphelper.features.media_visualizer.data.MediaDirectoryStore
 import com.hypedmike.whatsapphelper.features.messages_graveyard.data.MessageStore
 import com.hypedmike.whatsapphelper.features.messages_graveyard.data.SavedMessage
+import com.hypedmike.whatsapphelper.features.messages_graveyard.data.TombstoneFilterStore
 import kotlinx.coroutines.launch
 
 class MessagesGraveyardViewModel(application: Application) : AndroidViewModel(application) {
     private val notificationManager = application.getSystemService(NotificationManager::class.java)
     private val listener = ComponentName(application, WhatsappNotificationListener::class.java)
+
+    private val filterStore = TombstoneFilterStore(application)
 
     /** Opens the system screen with the notification access switch of this app. */
     val accessSettingsIntent: Intent
@@ -33,6 +36,9 @@ class MessagesGraveyardViewModel(application: Application) : AndroidViewModel(ap
     var hasMediaDirectory by mutableStateOf(checkMediaDirectory())
         private set
 
+    var onlyTombstones by mutableStateOf(filterStore.load())
+        private set
+
     /** Null until they are read. */
     var messages by mutableStateOf<List<SavedMessage>?>(null)
         private set
@@ -41,6 +47,11 @@ class MessagesGraveyardViewModel(application: Application) : AndroidViewModel(ap
         viewModelScope.launch {
             MessageStore.get(application).messages.collect { messages = it }
         }
+    }
+
+    fun showOnlyTombstones(only: Boolean) {
+        onlyTombstones = only
+        filterStore.save(only)
     }
 
     /** The user can change it in the system settings at any time. */

@@ -33,22 +33,26 @@ fun MediaVisualizerView(
     onOpenType: (MediaType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val directory = viewModel.directory
-    val directoryPicker = rememberLauncherForActivityResult(
+    MediaVisualizerContent(
+        directoryPath = viewModel.directory?.toDisplayPath().orEmpty(),
+        state = viewModel.state,
+        onChooseDirectory = rememberDirectoryChooser(viewModel),
+        onOpenType = onOpenType,
+        speechModelSetting = { SpeechModelSetting(speechModels) },
+        modifier = modifier
+    )
+}
+
+/** Returns a function that lets the user pick another directory. */
+@Composable
+fun rememberDirectoryChooser(viewModel: MediaVisualizerViewModel): () -> Unit {
+    val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { picked ->
         // Null when the user backs out of the picker: keep the current directory.
         if (picked != null) viewModel.chooseDirectory(picked)
     }
-
-    MediaVisualizerContent(
-        directoryPath = directory?.toDisplayPath().orEmpty(),
-        state = viewModel.state,
-        onChooseDirectory = { directoryPicker.launch(directory) },
-        onOpenType = onOpenType,
-        speechModelSetting = { SpeechModelSetting(speechModels) },
-        modifier = modifier
-    )
+    return { picker.launch(viewModel.directory) }
 }
 
 @Composable

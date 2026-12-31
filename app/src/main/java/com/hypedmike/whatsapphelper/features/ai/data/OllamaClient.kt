@@ -1,6 +1,7 @@
 package com.hypedmike.whatsapphelper.features.ai.data
 
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Base64
@@ -9,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -62,35 +65,80 @@ class OllamaClient(private val settings: AiSettings) : AiClient {
         JSONObject(response.getJSONObject("message").getString("content"))
     }
 
+    override fun chat(messages: List<ChatMessage>): Flow<String> = channelFlow {
+        val history = JSONArray()
+        for (message in messages) {
+            history.put(
+                JSONObject()
+                    .put("role", if (message.isFromUser) "user" else "assistant")
+                    .put("content", message.text)
+            )
+        }
+        val body = JSONObject()
+            .put("model", settings.model)
+            .put("messages", history)
+            .put("stream", true)
+            .put("think", false)
+        parsing {
+            exchange("/api/chat", body) { input ->
+                // One JSON object per line, each with the next piece of the answer.
+                input.bufferedReader().useLines { lines ->
+                    for (line in lines) {
+                        if (line.isBlank()) continue
+                        val part = JSONObject(line)
+                        if (part.has("error")) {
+                            throw AiException(AiError.BAD_ANSWER, part.getString("error"))
+                        }
+                        val text = part.getJSONObject("message").optString("content")
+                        if (text.isNotEmpty()) send(text)
+                        if (part.optBoolean("done")) return@exchange
+                    }
+                }
+                throw IOException("The answer ended too early")
+            }
+        }
+    }
+
     private inline fun <T> parsing(block: () -> T): T = try {
         block()
     } catch (e: JSONException) {
         throw AiException(AiError.BAD_ANSWER, "Unexpected answer from Ollama", e)
     }
 
-    /** Sends [body], or only reads if it is null. Cancelling closes the connection. */
     private suspend fun request(path: String, body: JSONObject? = null): String =
-        withContext(Dispatchers.IO) {
-            val connection = URL(settings.address + path).openConnection() as HttpURLConnection
-            // Reading blocks. Closing the connection stops it, and Ollama's work as well.
-            val closer = launch(start = CoroutineStart.UNDISPATCHED) {
-                try {
-                    awaitCancellation()
-                } finally {
-                    connection.disconnect()
-                }
-            }
+        exchange(path, body) { it.readBytes().decodeToString() }
+
+    /**
+     * Sends [body], or only reads if it is null, and returns what [read] makes of the answer.
+     * Cancelling closes the connection.
+     */
+    private suspend fun <T> exchange(
+        path: String,
+        body: JSONObject?,
+        read: suspend (InputStream) -> T
+    ): T = withContext(Dispatchers.IO) {
+        val connection = URL(settings.address + path).openConnection() as HttpURLConnection
+        // Reading blocks. Closing the connection stops it, and Ollama's work as well.
+        val closer = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                connection.exchange(body)
-            } catch (e: IOException) {
-                currentCoroutineContext().ensureActive()
-                throw AiException(AiError.UNREACHABLE, "No answer from Ollama", e)
+                awaitCancellation()
             } finally {
-                closer.cancel()
+                connection.disconnect()
             }
         }
+        try {
+            connection.send(body)
+            connection.inputStream.use { read(it) }
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            throw AiException(AiError.UNREACHABLE, "No answer from Ollama", e)
+        } finally {
+            closer.cancel()
+        }
+    }
 
-    private fun HttpURLConnection.exchange(body: JSONObject?): String {
+    /** Throws if the answer is an error. */
+    private fun HttpURLConnection.send(body: JSONObject?) {
         connectTimeout = CONNECT_TIMEOUT_MS
         readTimeout = READ_TIMEOUT_MS
         if (body != null) {
@@ -102,9 +150,7 @@ class OllamaClient(private val settings: AiSettings) : AiClient {
             outputStream.use { it.write(bytes) }
         }
         val status = responseCode
-        if (status == HttpURLConnection.HTTP_OK) {
-            return inputStream.use { it.readBytes().decodeToString() }
-        }
+        if (status == HttpURLConnection.HTTP_OK) return
         val details = errorStream?.use { it.readBytes().decodeToString() }.orEmpty().take(500)
         val error = if (status == HttpURLConnection.HTTP_NOT_FOUND && body != null) {
             AiError.MODEL_NOT_FOUND
