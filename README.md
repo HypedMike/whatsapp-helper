@@ -21,7 +21,7 @@ Choose a folder, and the app finds the audio, images and videos in it and its su
 
 ### Media Cleaner
 
-Finds photos you don't need with an AI that runs on your own computer, using [Ollama](https://ollama.com). Choose the dates, and the AI looks at each photo and estimates:
+Finds photos you don't need with AI: one that runs on your own computer with [Ollama](https://ollama.com), or Google's [Gemini](https://ai.google.dev). Choose the dates, and the AI looks at each photo and estimates:
 
 - how likely it is a core memory, in percent;
 - how likely it holds something important, such as a PIN code in a screenshot, in percent;
@@ -65,9 +65,13 @@ This folder is also where voice messages for the graveyard are copied from, so c
 
 You can download several and switch between them. You can change or delete the model there at any time, or choose **Off** to not use one.
 
-**Media Cleaner and AI chat:** on your computer, install Ollama and download a model that can look at images, for example with `ollama pull gemma3`. By default, Ollama only accepts connections from the same computer: set the environment variable `OLLAMA_HOST=0.0.0.0`, restart Ollama, and allow port 11434 in the firewall. Only do this in a network you trust, because anyone in it can then use Ollama.
+**Media Cleaner and AI chat:** use one of these.
+
+*Ollama*, which keeps your photos in your network: on your computer, install Ollama and download a model that can look at images, for example with `ollama pull gemma3`. By default, Ollama only accepts connections from the same computer: set the environment variable `OLLAMA_HOST=0.0.0.0`, restart Ollama, and allow port 11434 in the firewall. Only do this in a network you trust, because anyone in it can then use Ollama.
 
 In the app, open the settings, enter the address of the computer, such as `192.168.1.10`, and tap **Find models**, choose one and save. On Android 17 or later, allow access to nearby devices when asked.
+
+*Gemini*, which sends them to Google: create an API key in [Google AI Studio](https://aistudio.google.com/apikey). In the app, open the settings, tap **Gemini**, enter the key, tap **Find models**, choose one and save. Google limits how much you can use for free, so scanning many photos can take long or need a paid plan. When the limit per minute is reached, the scan waits and goes on.
 
 ## Limitations
 
@@ -85,9 +89,13 @@ In the app, open the settings, enter the address of the computer, such as `192.1
 
 Android grants notification access for all apps, but this app ignores every notification that isn't from WhatsApp. Messages and voice messages are stored in the app's private storage and excluded from cloud backups. Uninstalling the app deletes them.
 
-Audio is turned into text on the phone and is never uploaded. The app only uses the internet to download the speech recognition model from Hugging Face.
+Audio is turned into text on the phone and is never uploaded. The app uses the internet to download the speech recognition model from Hugging Face, and to reach the AI if you set one up.
 
-The Media Cleaner sends a smaller copy of each photo, without its location, to the address you enter, and nowhere else. The connection isn't encrypted unless that address starts with `https://`. **Find models** leaves out Ollama's cloud models, because they would send your photos to the internet. The AI chat sends your messages to the same address. The AI's estimates are stored in the app and excluded from cloud backups.
+The Media Cleaner sends a smaller copy of each photo, without its location, to the AI you set up, and nowhere else. With Ollama, the connection isn't encrypted unless its address starts with `https://`. **Find models** leaves out Ollama's cloud models, because they would send your photos to the internet. The AI chat sends your messages to the same AI.
+
+With Gemini, that is Google. Without a paid plan, [Google may use what you send](https://ai.google.dev/gemini-api/terms) to improve its products, and people may read it; the terms differ in some countries. The API key is stored in the app's private storage, excluded from cloud backups and only sent to Google.
+
+The AI's estimates are stored in the app and excluded from cloud backups.
 
 ## Development
 

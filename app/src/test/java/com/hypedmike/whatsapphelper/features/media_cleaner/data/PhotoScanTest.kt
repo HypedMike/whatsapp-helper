@@ -11,6 +11,7 @@ import org.junit.Test
 
 class PhotoScanTest {
     private val score = PhotoScore(coreMemory = 1, importance = 2, people = 3)
+    private var waits = 0
     private val events = mutableListOf<ScanEvent>()
 
     private fun photo(id: Long) =
@@ -27,7 +28,8 @@ class PhotoScanTest {
         scanPhotos(
             photos = ids.map(::photo),
             readPhoto = { read(it); byteArrayOf(it.id.toByte()) },
-            ratePhoto = { rate(it.single().toInt()) }
+            ratePhoto = { rate(it.single().toInt()) },
+            wait = { waits++ }
         ).collect { events += it }
     }
 
@@ -61,6 +63,30 @@ class PhotoScanTest {
     fun stops_whenNoAnswerCanBeUsed() {
         assertThrows(AiException::class.java) { scan(1L..9L, rate = { error(AiError.BAD_ANSWER) }) }
         assertEquals(listOf(1L, 2L), skipped)
+    }
+
+    @Test
+    fun goesOn_whenTheAiRefusesPhotos() {
+        scan(1L..5L, rate = { if (it < 5) error(AiError.REFUSED) else score })
+        assertEquals(listOf(5L), scored)
+        assertEquals(listOf(1L, 2L, 3L, 4L), skipped)
+    }
+
+    @Test
+    fun triesAgain_whenTheAiIsBusy() {
+        scan(1L..2L, rate = { if (it == 2 && waits < 3) error(AiError.BUSY) else score })
+        assertEquals(listOf(1L, 2L), scored)
+        assertEquals(3, events.count { it == ScanEvent.Waiting })
+    }
+
+    @Test
+    fun stops_whenTheAiStaysBusy() {
+        val e = assertThrows(AiException::class.java) {
+            scan(1L..2L, rate = { error(AiError.BUSY) })
+        }
+        assertEquals(AiError.BUSY, e.error)
+        assertEquals(4, waits)
+        assertEquals(emptyList<Long>(), skipped)
     }
 
     @Test

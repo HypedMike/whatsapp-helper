@@ -34,7 +34,7 @@ class OllamaClientTest {
 
     private val client by lazy {
         OllamaClient(
-            AiSettings("http://${server.address.hostString}:${server.address.port}", "gemma3")
+            AiSettings.Ollama("http://${server.address.hostString}:${server.address.port}", "gemma3")
         )
     }
 
@@ -162,7 +162,7 @@ class OllamaClientTest {
     @Test
     fun stopsWaiting_whenCancelled() = runBlocking {
         val hanging = OllamaClient(
-            AiSettings("http://${server.address.hostString}:${server.address.port}/hang", "gemma3")
+            AiSettings.Ollama("http://${server.address.hostString}:${server.address.port}/hang", "gemma3")
         )
         val job = launch(Dispatchers.Default) {
             hanging.askAboutImage("What is it?", byteArrayOf(1), JSONObject())
