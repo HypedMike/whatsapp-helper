@@ -163,6 +163,15 @@
     <string name="media_cleaner_trash_description">You can restore them for about 30 days, for example in Google Photos or Files. Until then they still take up space.</string>
     <string name="media_cleaner_delete_permanently">Delete permanently</string>
     <string name="media_cleaner_delete_permanently_description">Frees up the space now. You can\'t undo this.</string>
+    <string name="media_cleaner_hidden">Include hidden photos</string>
+    <string name="media_cleaner_hidden_description">Also scans photos in your media directory that the gallery doesn\'t show, such as hidden WhatsApp photos.</string>
+    <string name="media_cleaner_hidden_needs_directory">Also scans photos that the gallery doesn\'t show. To find and delete them, choose your WhatsApp media folder when asked, even if you did before.</string>
+    <string name="media_cleaner_hidden_loading">Looking for hidden photos…</string>
+    <plurals name="media_cleaner_delete_some_hidden">
+        <item quantity="one">%d of them is hidden from the gallery, so it can\'t be moved to the trash. It is kept unless you delete permanently.</item>
+        <item quantity="other">%d of them are hidden from the gallery, so they can\'t be moved to the trash. They are kept unless you delete permanently.</item>
+    </plurals>
+    <string name="media_cleaner_delete_all_hidden">These photos are hidden from the gallery, so they can\'t be moved to the trash.</string>
     <string name="media_cleaner_delete_error">The photos couldn\'t be deleted.</string>
     <string name="saved">Saved</string>
     <string name="settings_title">Settings</string>
@@ -197,4 +206,13 @@
     <string name="ai_error_busy">The AI is busy, or you reached the limit of your plan. Try again later.</string>
     <string name="ai_error_refused">The AI refused to answer this.</string>
     <string name="media_cleaner_waiting">The AI is busy or limits how fast you can scan. Trying again soon…</string>
+    <string name="update_title">Update available</string>
+    <string name="update_message">Version %1$s of Dead utils is out (%2$d MB). Your messages and settings are kept.</string>
+    <string name="update_downloading">Downloading the update: %d%%</string>
+    <string name="update_downloaded">The update is ready. If Android asks, allow installing apps from Dead utils.</string>
+    <string name="update_error">The download was interrupted. Try again to continue it.</string>
+    <string name="update_download">Download and install</string>
+    <string name="update_install">Install</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_not_now">Not now</string>
 </resources>

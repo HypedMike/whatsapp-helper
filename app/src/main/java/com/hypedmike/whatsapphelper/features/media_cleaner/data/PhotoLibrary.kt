@@ -49,6 +49,26 @@ class PhotoLibrary(private val contentResolver: ContentResolver) {
         }
     }
 
+    /** Where the photos are, as returned by [documentIdOf]. */
+    suspend fun documentIds(): Set<String> = withContext(Dispatchers.IO) {
+        val columns = arrayOf(Media.VOLUME_NAME, Media.RELATIVE_PATH, Media.DISPLAY_NAME)
+        val cursor = contentResolver.query(Media.EXTERNAL_CONTENT_URI, columns, null, null, null)
+            ?: throw IOException("Could not read the photos")
+        cursor.use {
+            buildSet {
+                while (it.moveToNext()) {
+                    add(
+                        documentIdOf(
+                            volume = it.getString(0).orEmpty(),
+                            folder = it.getString(1).orEmpty(),
+                            name = it.getString(2).orEmpty()
+                        )
+                    )
+                }
+            }
+        }
+    }
+
     /** Identifies the picture: a copy of the photo has the same hash, an edited one doesn't. */
     suspend fun hash(photo: Photo): String = withContext(Dispatchers.IO) {
         val input = contentResolver.openInputStream(photo.uri)

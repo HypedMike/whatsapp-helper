@@ -15,6 +15,7 @@ import com.hypedmike.whatsapphelper.features.ai.data.AiSettings
 import com.hypedmike.whatsapphelper.features.ai.data.AiSettingsStore
 import com.hypedmike.whatsapphelper.features.ai.data.createAiClient
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.DateRange
+import com.hypedmike.whatsapphelper.features.media_cleaner.data.HiddenPhotos
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.Photo
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.PhotoFilter
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.PhotoLibrary
@@ -50,6 +51,7 @@ sealed interface ScanState {
 /** Shared by all screens, so a scan continues when the media cleaner is closed. */
 class MediaCleanerViewModel(application: Application) : AndroidViewModel(application) {
     private val library = PhotoLibrary(application.contentResolver)
+    private val hiddenPhotos = HiddenPhotos(application)
     private val aiSettingsStore = AiSettingsStore.get(application)
     private val scoreStore = PhotoScoreStore(application)
     private var refreshJob: Job? = null
@@ -64,6 +66,19 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
 
     var hasLoadingFailed by mutableStateOf(false)
         private set
+
+    /** Whether photos that are hidden from the gallery are included. */
+    var includesHidden by mutableStateOf(hiddenPhotos.isIncluded)
+        private set
+
+    var isFindingHidden by mutableStateOf(false)
+        private set
+
+    var hasFindingHiddenFailed by mutableStateOf(false)
+        private set
+
+    /** If not, the user has to choose the media directory (again) before including them. */
+    val canIncludeHidden: Boolean get() = hiddenPhotos.canDelete
 
     /** The last score of each scanned photo, whichever model gave it. */
     var scores by mutableStateOf<Map<Photo, PhotoScore>>(emptyMap())
@@ -115,6 +130,9 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
     private var deleteQueue = emptyList<List<Photo>>()
     private var isDeletingPermanently = false
 
+    /** Deleted once Android has asked about all others, so the user can still cancel. */
+    private var hiddenToDelete = emptyList<Photo>()
+
     var hasDeletingFailed by mutableStateOf(false)
         private set
 
@@ -135,19 +153,50 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
         refreshJob?.cancel()
         refreshJob = viewModelScope.launch {
             try {
-                val found = library.load()
-                val known = scoreStore.load(found)
-                allPhotos = found
-                // A running scan may have added some meanwhile.
-                scores = known + scores
+                includesHidden = hiddenPhotos.isIncluded
+                val visible = library.load()
+                val knownHidden =
+                    if (includesHidden) allPhotos.orEmpty().filter(Photo::isHidden) else emptyList()
+                show(visible + knownHidden)
                 hasLoadingFailed = false
+                // Afterwards, because it can take long.
+                findHidden(visible)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w("MediaCleaner", "Could not read the photos", e)
                 hasLoadingFailed = true
+                isFindingHidden = false
             }
         }
+    }
+
+    private suspend fun show(photos: List<Photo>) {
+        val known = scoreStore.load(photos)
+        allPhotos = photos.sortedByDescending(Photo::takenAt)
+        // A running scan may have added some meanwhile.
+        scores = known + scores
+    }
+
+    private suspend fun findHidden(visible: List<Photo>) {
+        hasFindingHiddenFailed = false
+        isFindingHidden = includesHidden
+        if (!includesHidden) return
+        try {
+            show(visible + hiddenPhotos.load(library.documentIds()))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("MediaCleaner", "Could not find the hidden photos", e)
+            hasFindingHiddenFailed = true
+        }
+        isFindingHidden = false
+    }
+
+    /** Includes photos that are hidden from the gallery, if [canIncludeHidden], or leaves them out. */
+    fun includeHidden(isIncluded: Boolean) {
+        hiddenPhotos.isIncluded = isIncluded
+        refresh()
     }
 
     /** Rates the photos in the chosen dates that have no score yet. */
@@ -238,10 +287,15 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
         kept = if (photo in kept) kept - photo else kept + photo
     }
 
-    /** Has Android ask the user to confirm, several times if there are too many [photos]. */
+    /**
+     * Has Android ask the user to confirm, several times if there are too many [photos]. It doesn't
+     * ask about hidden ones. They can't be moved to the trash, so they are only deleted permanently.
+     */
     fun delete(photos: List<Photo>, permanently: Boolean) {
         isDeletingPermanently = permanently
-        deleteQueue = photos.chunked(PhotoLibrary.MAX_PHOTOS_PER_REQUEST)
+        val (hidden, visible) = photos.partition(Photo::isHidden)
+        deleteQueue = visible.chunked(PhotoLibrary.MAX_PHOTOS_PER_REQUEST)
+        hiddenToDelete = if (permanently) hidden else emptyList()
         hasDeletingFailed = false
         requestNextDeletion()
     }
@@ -251,12 +305,12 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun onDeleteRequestAnswered(isConfirmed: Boolean) {
-        if (isConfirmed) requestNextDeletion() else deleteQueue = emptyList()
+        if (isConfirmed) requestNextDeletion() else cancelDeletion()
         refresh()
     }
 
     private fun requestNextDeletion() {
-        val next = deleteQueue.firstOrNull() ?: return
+        val next = deleteQueue.firstOrNull() ?: return deleteHidden()
         deleteQueue = deleteQueue.drop(1)
         viewModelScope.launch {
             try {
@@ -265,9 +319,26 @@ class MediaCleanerViewModel(application: Application) : AndroidViewModel(applica
                 throw e
             } catch (e: Exception) {
                 Log.w("MediaCleaner", "Could not delete the photos", e)
-                deleteQueue = emptyList()
+                cancelDeletion()
                 hasDeletingFailed = true
             }
+        }
+    }
+
+    private fun cancelDeletion() {
+        deleteQueue = emptyList()
+        hiddenToDelete = emptyList()
+    }
+
+    private fun deleteHidden() {
+        val photos = hiddenToDelete
+        hiddenToDelete = emptyList()
+        if (photos.isEmpty()) return
+        viewModelScope.launch {
+            val deleted = hiddenPhotos.delete(photos)
+            allPhotos = allPhotos?.filter { it !in deleted }
+            if (deleted.size < photos.size) hasDeletingFailed = true
+            refresh()
         }
     }
 }

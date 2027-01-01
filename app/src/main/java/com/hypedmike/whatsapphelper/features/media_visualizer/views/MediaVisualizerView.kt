@@ -43,14 +43,20 @@ fun MediaVisualizerView(
     )
 }
 
-/** Returns a function that lets the user pick another directory. */
+/** Returns a function that lets the user pick another directory, and then calls [onChosen]. */
 @Composable
-fun rememberDirectoryChooser(viewModel: MediaVisualizerViewModel): () -> Unit {
+fun rememberDirectoryChooser(
+    viewModel: MediaVisualizerViewModel,
+    onChosen: () -> Unit = {}
+): () -> Unit {
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
     ) { picked ->
         // Null when the user backs out of the picker: keep the current directory.
-        if (picked != null) viewModel.chooseDirectory(picked)
+        if (picked != null) {
+            viewModel.chooseDirectory(picked)
+            onChosen()
+        }
     }
     return { picker.launch(viewModel.directory) }
 }

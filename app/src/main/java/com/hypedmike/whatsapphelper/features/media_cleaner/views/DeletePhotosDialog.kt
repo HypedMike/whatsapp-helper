@@ -25,32 +25,51 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.hypedmike.whatsapphelper.R
 
-/** Lets the user choose how to delete [count] photos. Android asks them to confirm afterwards. */
+/**
+ * Lets the user choose how to delete [count] photos. Android asks them to confirm afterwards, except
+ * for the [hiddenCount] photos that are hidden from the gallery. Those can't be moved to the trash.
+ */
 @Composable
 fun DeletePhotosDialog(
     count: Int,
+    hiddenCount: Int,
     onDelete: (permanently: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var permanently by rememberSaveable { mutableStateOf(false) }
+    val canTrash = hiddenCount < count
+    var permanently by rememberSaveable { mutableStateOf(!canTrash) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(pluralStringResource(R.plurals.media_cleaner_delete_title, count, count)) },
         text = {
             Column(modifier = Modifier.selectableGroup()) {
-                DeleteOption(
-                    name = R.string.media_cleaner_trash,
-                    description = R.string.media_cleaner_trash_description,
-                    isSelected = !permanently,
-                    onSelect = { permanently = false }
-                )
+                if (canTrash) {
+                    DeleteOption(
+                        name = R.string.media_cleaner_trash,
+                        description = R.string.media_cleaner_trash_description,
+                        isSelected = !permanently,
+                        onSelect = { permanently = false }
+                    )
+                }
                 DeleteOption(
                     name = R.string.media_cleaner_delete_permanently,
                     description = R.string.media_cleaner_delete_permanently_description,
                     isSelected = permanently,
                     onSelect = { permanently = true }
                 )
+                if (hiddenCount > 0) {
+                    Text(
+                        text = if (canTrash) {
+                            pluralStringResource(
+                                R.plurals.media_cleaner_delete_some_hidden, hiddenCount, hiddenCount
+                            )
+                        } else {
+                            stringResource(R.string.media_cleaner_delete_all_hidden)
+                        },
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
             }
         },
         confirmButton = {

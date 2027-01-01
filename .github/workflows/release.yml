@@ -3,6 +3,10 @@ name: Release Android app
 on:
   push:
     branches: [main]
+    # Otherwise the app would offer everyone an update without any changes.
+    paths-ignore:
+      - website/**
+      - .github/workflows/website.yml
 
 permissions:
   contents: write
