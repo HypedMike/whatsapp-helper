@@ -30,6 +30,8 @@ Finds photos you don't need with AI: one that runs on your own computer with [Ol
 
 Filter by these values, untick the photos you want to keep, and delete the rest. You can move them to the trash, or delete them permanently.
 
+It looks at the photos in your gallery. Turn on **Include hidden photos** to add those in your media directory that the gallery doesn't show, such as WhatsApp photos when **Media visibility** is off. Android can't move these to the trash, so they can only be deleted permanently. WhatsApp's stickers and viewed statuses are left out.
+
 Each picture is only sent to the AI once: the app remembers its values, even if you change the model, and recognises copies of it by a hash of the file. To scan pictures again, tap **Scan all again**, or **Choose photos to scan again** to tick them one by one.
 
 In the settings, under **AI**, choose how many photos are scanned at the same time, from 1 to 10.
@@ -57,7 +59,7 @@ When you open the app, it checks for a newer version and offers to download and 
 
 **Media Visualizer:** tap **Choose directory** and select your WhatsApp media folder, usually `Android/media/com.whatsapp/WhatsApp/Media`.
 
-This folder is also where voice messages for the graveyard are copied from, so choose it even if you don't use the Media Visualizer.
+This folder is also where voice messages for the graveyard are copied from, so choose it even if you don't use the Media Visualizer. The app only changes something in it when you delete hidden photos in the Media Cleaner.
 
 **Audio to text:** in the Media Visualizer, tap **Audio to text** and choose a speech recognition model. It is downloaded once; after that it works offline.
 
@@ -100,7 +102,7 @@ Android grants notification access for all apps, but this app ignores every noti
 
 Audio is turned into text on the phone and is never uploaded. The app uses the internet to check GitHub for a newer version and download it, to download the speech recognition model from Hugging Face, and to reach the AI if you set one up.
 
-The Media Cleaner sends a smaller copy of each photo, without its location, to the AI you set up, and nowhere else. With Ollama, the connection isn't encrypted unless its address starts with `https://`. **Find models** leaves out Ollama's cloud models, because they would send your photos to the internet. The AI chat sends your messages to the same AI.
+The Media Cleaner sends a smaller copy of each photo, without its location, to the AI you set up, and nowhere else. Photos that are hidden from the gallery are only included if you turn that on. With Ollama, the connection isn't encrypted unless its address starts with `https://`. **Find models** leaves out Ollama's cloud models, because they would send your photos to the internet. The AI chat sends your messages to the same AI.
 
 With Gemini, that is Google. Without a paid plan, [Google may use what you send](https://ai.google.dev/gemini-api/terms) to improve its products, and people may read it; the terms differ in some countries. The API key is stored in the app's private storage, excluded from cloud backups and only sent to Google.
 

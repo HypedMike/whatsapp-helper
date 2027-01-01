@@ -11,7 +11,8 @@ data class DirectoryEntry(
     val documentId: String,
     val name: String,
     val mimeType: String?,
-    val lastModified: Long
+    val lastModified: Long,
+    val size: Long = 0
 ) {
     val isFolder get() = mimeType == Document.MIME_TYPE_DIR
 }
@@ -56,7 +57,8 @@ class PickedDirectory(
                             name = it.getString(1).orEmpty(),
                             mimeType = it.getString(2),
                             // Android's folder access doesn't expose a creation time.
-                            lastModified = it.getLong(3)
+                            lastModified = it.getLong(3),
+                            size = it.getLong(4)
                         )
                     )
                 }
@@ -69,7 +71,8 @@ class PickedDirectory(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,
             Document.COLUMN_MIME_TYPE,
-            Document.COLUMN_LAST_MODIFIED
+            Document.COLUMN_LAST_MODIFIED,
+            Document.COLUMN_SIZE
         )
     }
 }

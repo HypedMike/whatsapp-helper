@@ -20,14 +20,24 @@ class MediaDirectoryStore(context: Context) {
         return saved.takeIf(::canRead)
     }
 
+    /** Like [load], but null if files in the directory can't be deleted. */
+    fun loadWritable(): Uri? = load()?.takeIf { directory ->
+        contentResolver.persistedUriPermissions.any { it.uri == directory && it.isWritePermission }
+    }
+
     fun save(directory: Uri) {
         val previous = load()
         // Without this, access to the directory ends when the app is closed.
-        contentResolver.takePersistableUriPermission(directory, READ_PERMISSION)
+        try {
+            // Writing is only needed to delete hidden photos in the media cleaner.
+            contentResolver.takePersistableUriPermission(directory, READ_WRITE_PERMISSION)
+        } catch (_: SecurityException) {
+            contentResolver.takePersistableUriPermission(directory, READ_PERMISSION)
+        }
         preferences.edit { putString(KEY_DIRECTORY_URI, directory.toString()) }
 
         if (previous != null && previous != directory) {
-            contentResolver.releasePersistableUriPermission(previous, READ_PERMISSION)
+            contentResolver.releasePersistableUriPermission(previous, READ_WRITE_PERMISSION)
         }
     }
 
@@ -37,6 +47,8 @@ class MediaDirectoryStore(context: Context) {
     private companion object {
         const val KEY_DIRECTORY_URI = "directory_uri"
         const val READ_PERMISSION = Intent.FLAG_GRANT_READ_URI_PERMISSION
+        const val READ_WRITE_PERMISSION =
+            READ_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }
 

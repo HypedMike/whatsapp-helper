@@ -184,6 +184,7 @@ fun AppNavigation() {
             composable(Routes.MEDIA_CLEANER) {
                 MediaCleanerView(
                     viewModel = mediaCleanerViewModel,
+                    mediaVisualizer = mediaViewModel,
                     onOpenAiSettings = { openSettings(SettingsTab.AI) }
                 )
             }

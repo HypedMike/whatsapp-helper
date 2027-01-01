@@ -30,7 +30,9 @@ data class MediaFile(
     val documentId: String,
     val name: String,
     val type: MediaType,
-    val lastModified: Instant
+    val lastModified: Instant,
+    /** In bytes. */
+    val size: Long = 0
 )
 
 data class MediaDay(val date: LocalDate, val files: List<MediaFile>)

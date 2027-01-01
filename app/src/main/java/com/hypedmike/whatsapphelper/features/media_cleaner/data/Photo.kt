@@ -3,6 +3,7 @@ package com.hypedmike.whatsapphelper.features.media_cleaner.data
 import android.content.ContentUris
 import android.net.Uri
 import android.provider.MediaStore
+import androidx.core.net.toUri
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -13,11 +14,16 @@ data class Photo(
     val name: String,
     val takenAt: Instant,
     val modifiedAt: Instant,
-    val size: Long
-)
+    val size: Long,
+    /** Only set if the photo isn't in the gallery. Android can't move such photos to the trash. */
+    val hiddenUri: String? = null
+) {
+    val isHidden get() = hiddenUri != null
+}
 
 val Photo.uri: Uri
-    get() = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+    get() = hiddenUri?.toUri()
+        ?: ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
 
 /** Includes both days. */
 data class DateRange(val first: LocalDate, val last: LocalDate) {

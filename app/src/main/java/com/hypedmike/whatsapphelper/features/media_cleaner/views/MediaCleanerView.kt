@@ -20,11 +20,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RangeSlider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -54,13 +57,19 @@ import com.hypedmike.whatsapphelper.features.media_cleaner.MediaCleanerViewModel
 import com.hypedmike.whatsapphelper.features.media_cleaner.ScanState
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.Photo
 import com.hypedmike.whatsapphelper.features.media_cleaner.data.PhotoFilter
+import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
+import com.hypedmike.whatsapphelper.features.media_visualizer.views.rememberDirectoryChooser
 import com.hypedmike.whatsapphelper.features.media_visualizer.views.toDisplayDate
 import com.hypedmike.whatsapphelper.ui.components.AppButton
 import kotlin.math.roundToInt
 
 /** Rates the photos on the phone with AI, then deletes the ones the user doesn't need. */
 @Composable
-fun MediaCleanerView(viewModel: MediaCleanerViewModel, onOpenAiSettings: () -> Unit) {
+fun MediaCleanerView(
+    viewModel: MediaCleanerViewModel,
+    mediaVisualizer: MediaVisualizerViewModel,
+    onOpenAiSettings: () -> Unit
+) {
     val context = LocalContext.current
     var access by remember { mutableStateOf(context.photoAccess()) }
 
@@ -86,6 +95,12 @@ fun MediaCleanerView(viewModel: MediaCleanerViewModel, onOpenAiSettings: () -> U
         }
     }
 
+    // The hidden photos are in the directory that is chosen in the media visualizer.
+    val chooseDirectory = rememberDirectoryChooser(
+        mediaVisualizer,
+        onChosen = { viewModel.includeHidden(true) }
+    )
+
     if (viewModel.scan is ScanState.Running) KeepScreenOn()
 
     if (access == PhotoAccess.NONE) {
@@ -108,7 +123,14 @@ fun MediaCleanerView(viewModel: MediaCleanerViewModel, onOpenAiSettings: () -> U
             viewModel = viewModel,
             onOpenAiSettings = onOpenAiSettings,
             // Null when there is nothing more to allow.
-            onAllowMore = requestAccess.takeIf { access == PhotoAccess.PARTIAL }
+            onAllowMore = requestAccess.takeIf { access == PhotoAccess.PARTIAL },
+            onIncludeHidden = { isIncluded ->
+                if (isIncluded && !viewModel.canIncludeHidden) {
+                    chooseDirectory()
+                } else {
+                    viewModel.includeHidden(isIncluded)
+                }
+            }
         )
     }
 }
@@ -127,7 +149,8 @@ private fun KeepScreenOn() {
 private fun MediaCleanerContent(
     viewModel: MediaCleanerViewModel,
     onOpenAiSettings: () -> Unit,
-    onAllowMore: (() -> Unit)?
+    onAllowMore: (() -> Unit)?,
+    onIncludeHidden: (Boolean) -> Unit
 ) {
     var isChoosingDates by rememberSaveable { mutableStateOf(false) }
     var opened by remember { mutableStateOf<Photo?>(null) }
@@ -154,6 +177,9 @@ private fun MediaCleanerContent(
             }
             fullWidthItem {
                 DatesRow(viewModel, onClick = { isChoosingDates = true })
+            }
+            fullWidthItem {
+                HiddenPhotosRow(viewModel, onChange = onIncludeHidden)
             }
             if (onAllowMore != null) {
                 fullWidthItem {
@@ -247,6 +273,7 @@ private fun MediaCleanerContent(
     toDelete?.let { photos ->
         DeletePhotosDialog(
             count = photos.size,
+            hiddenCount = photos.count(Photo::isHidden),
             onDelete = { permanently ->
                 toDelete = null
                 viewModel.delete(photos, permanently)
@@ -295,6 +322,42 @@ private fun DatesRow(viewModel: MediaCleanerViewModel, onClick: () -> Unit) {
         modifier = Modifier.clickable(
             enabled = viewModel.scan !is ScanState.Running,
             onClick = onClick
+        )
+    )
+}
+
+@Composable
+private fun HiddenPhotosRow(viewModel: MediaCleanerViewModel, onChange: (Boolean) -> Unit) {
+    val isEnabled = viewModel.scan !is ScanState.Running
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.media_cleaner_hidden)) },
+        supportingContent = {
+            if (viewModel.hasFindingHiddenFailed) {
+                ErrorText(stringResource(R.string.media_error))
+            } else {
+                Text(
+                    stringResource(
+                        when {
+                            viewModel.isFindingHidden -> R.string.media_cleaner_hidden_loading
+                            viewModel.canIncludeHidden -> R.string.media_cleaner_hidden_description
+                            else -> R.string.media_cleaner_hidden_needs_directory
+                        }
+                    )
+                )
+            }
+        },
+        trailingContent = {
+            Switch(
+                checked = viewModel.includesHidden,
+                onCheckedChange = null,
+                enabled = isEnabled
+            )
+        },
+        modifier = Modifier.toggleable(
+            value = viewModel.includesHidden,
+            enabled = isEnabled,
+            role = Role.Switch,
+            onValueChange = onChange
         )
     )
 }

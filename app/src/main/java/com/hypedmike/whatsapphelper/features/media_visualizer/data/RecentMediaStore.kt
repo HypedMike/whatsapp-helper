@@ -31,7 +31,8 @@ class RecentMediaStore(context: Context) {
                     documentId = file.getString("id"),
                     name = file.getString("name"),
                     type = MediaType.valueOf(file.getString("type")),
-                    lastModified = Instant.ofEpochMilli(file.getLong("lastModified"))
+                    lastModified = Instant.ofEpochMilli(file.getLong("lastModified")),
+                    size = file.optLong("size")
                 )
             }
         } catch (_: FileNotFoundException) {
@@ -56,6 +57,7 @@ class RecentMediaStore(context: Context) {
                             .put("name", it.name)
                             .put("type", it.type.name)
                             .put("lastModified", it.lastModified.toEpochMilli())
+                            .put("size", it.size)
                     }
                 )
             )

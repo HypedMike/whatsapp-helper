@@ -92,7 +92,8 @@ class MediaScanner(
                     documentId = entry.documentId,
                     name = entry.name,
                     type = type,
-                    lastModified = Instant.ofEpochMilli(entry.lastModified)
+                    lastModified = Instant.ofEpochMilli(entry.lastModified),
+                    size = entry.size
                 )
             }
         }
