@@ -197,4 +197,13 @@
     <string name="ai_error_busy">The AI is busy, or you reached the limit of your plan. Try again later.</string>
     <string name="ai_error_refused">The AI refused to answer this.</string>
     <string name="media_cleaner_waiting">The AI is busy or limits how fast you can scan. Trying again soon…</string>
+    <string name="update_title">Update available</string>
+    <string name="update_message">Version %1$s of Dead utils is out (%2$d MB). Your messages and settings are kept.</string>
+    <string name="update_downloading">Downloading the update: %d%%</string>
+    <string name="update_downloaded">The update is ready. If Android asks, allow installing apps from Dead utils.</string>
+    <string name="update_error">The download was interrupted. Try again to continue it.</string>
+    <string name="update_download">Download and install</string>
+    <string name="update_install">Install</string>
+    <string name="update_cancel">Cancel</string>
+    <string name="update_not_now">Not now</string>
 </resources>

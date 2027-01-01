@@ -46,10 +46,10 @@ Tap the gear on the home screen to find the options of all features, in the tabs
 
 Requires Android 15 or later.
 
-1. Download the latest APK from [Releases](https://github.com/HypedMike/whatsapp-helper/releases) on your phone.
+1. Download the latest APK from the [download page](https://hypedmike.github.io/whatsapp-helper/) on your phone.
 2. Open it and allow installation from that source if asked.
 
-To update, install a newer APK over the existing app.
+When you open the app, it checks for a newer version and offers to download and install it. The first time, Android asks you to allow installing apps from Dead utils. You can also install a newer APK over the existing app yourself.
 
 ## Set up
 
@@ -98,7 +98,7 @@ To scan several photos at once with Ollama, your computer needs enough memory; s
 
 Android grants notification access for all apps, but this app ignores every notification that isn't from WhatsApp. Messages and voice messages are stored in the app's private storage and excluded from cloud backups. Uninstalling the app deletes them.
 
-Audio is turned into text on the phone and is never uploaded. The app uses the internet to download the speech recognition model from Hugging Face, and to reach the AI if you set one up.
+Audio is turned into text on the phone and is never uploaded. The app uses the internet to check GitHub for a newer version and download it, to download the speech recognition model from Hugging Face, and to reach the AI if you set one up.
 
 The Media Cleaner sends a smaller copy of each photo, without its location, to the AI you set up, and nowhere else. With Ollama, the connection isn't encrypted unless its address starts with `https://`. **Find models** leaves out Ollama's cloud models, because they would send your photos to the internet. The AI chat sends your messages to the same AI.
 
@@ -119,9 +119,22 @@ Built with Kotlin, Jetpack Compose, Media3 and [sherpa-onnx](https://github.com/
 
 The code is in `app/src/main/java/com/hypedmike/whatsapphelper`, with one package per feature under `features/`.
 
+## Download page
+
+The [download page](https://hypedmike.github.io/whatsapp-helper/) is a React app in `website/`. It asks GitHub for the latest release when it is opened, so it doesn't have to be rebuilt for each release.
+
+```sh
+cd website
+npm ci
+npm run dev     # Serve it locally
+npm run build   # Check the types and build it into dist/
+```
+
+Every push to `main` that changes `website/` runs the [website workflow](.github/workflows/website.yml), which builds the page and publishes it to GitHub Pages. In the repository settings, **Pages > Source** must be set to **GitHub Actions**.
+
 ## Releases
 
-Every push to `main` runs the [release workflow](.github/workflows/release.yml), which tests the app, builds a signed APK and publishes it as `v1.0.<run number>`.
+Every push to `main`, except those that only change the website, runs the [release workflow](.github/workflows/release.yml), which tests the app, builds a signed APK and publishes it as `v1.0.<run number>`.
 
 It needs two repository secrets:
 

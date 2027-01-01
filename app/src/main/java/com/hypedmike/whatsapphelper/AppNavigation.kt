@@ -28,6 +28,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.hypedmike.whatsapphelper.features.ai_chat.AiChatViewModel
 import com.hypedmike.whatsapphelper.features.ai_chat.views.AiChatView
+import com.hypedmike.whatsapphelper.features.app_update.views.AppUpdatePrompt
 import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.home.views.HomeView
 import com.hypedmike.whatsapphelper.features.media_cleaner.MediaCleanerViewModel
@@ -100,6 +101,8 @@ fun AppNavigation() {
     // Look for new files as long as the app is visible.
     LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.startWatching() }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { mediaViewModel.stopWatching() }
+
+    AppUpdatePrompt()
 
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
