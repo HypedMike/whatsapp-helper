@@ -77,6 +77,18 @@ class MediaLibraryTest {
     }
 
     @Test
+    fun containsAllNoticesNewAndChangedFiles() {
+        val known = file("a.jpg", MediaType.IMAGE, "2026-03-10T08:00:00Z")
+        val library = MediaLibrary(listOf(known), rome)
+        assertEquals(true, library.containsAll(listOf(known.copy())))
+        assertEquals(false, library.containsAll(listOf(known, known.copy(documentId = "b.jpg"))))
+        assertEquals(
+            false,
+            library.containsAll(listOf(known.copy(lastModified = known.lastModified.plusSeconds(1))))
+        )
+    }
+
+    @Test
     fun recognisesMediaTypes() {
         assertEquals(MediaType.IMAGE, MediaType.of("image/jpeg", "a.jpg"))
         assertEquals(MediaType.VIDEO, MediaType.of("video/mp4", "a.mp4"))

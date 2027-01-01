@@ -17,6 +17,7 @@ Choose a folder, and the app finds the audio, images and videos in it and its su
 - Play audio files, including voice notes, in the app. Images and videos are only listed.
 - Read what is said in an audio file while it plays, and copy the text.
 - Sort by latest or oldest first.
+- New files appear by themselves within seconds while the app is open.
 - Open media from the last 7 days straight from the home screen.
 
 ### Media Cleaner
