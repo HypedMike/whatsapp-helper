@@ -1,0 +1,125 @@
+/* The colors of the app, which come from its icon. */
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#fff8f0, #1b1a1f);
+  --text: light-dark(#2e2433, #f3f1ee);
+  --muted: light-dark(#5f5166, #cfc4d5);
+  --primary: light-dark(#2f5d50, #8cc3a6);
+  --on-primary: light-dark(#ffffff, #10372b);
+  --line: light-dark(#d9cbd6, #4b4352);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+header {
+  text-align: center;
+}
+
+h1 {
+  margin: 1rem 0 0.5rem;
+  font-size: 2.5rem;
+  line-height: 1.1;
+}
+
+header > p {
+  max-width: 28rem;
+  margin: 0 auto;
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.download {
+  margin-top: 2rem;
+}
+
+.download p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.download .button {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  padding: 1rem 2rem;
+  border-radius: 2rem;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.button:hover {
+  filter: brightness(1.1);
+}
+
+a {
+  color: var(--primary);
+}
+
+a:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+
+section {
+  margin-top: 3rem;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.375rem;
+}
+
+dl {
+  margin: 0;
+}
+
+dl > div {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+dt {
+  font-weight: 600;
+}
+
+dd {
+  margin: 0;
+  color: var(--muted);
+}
+
+ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+li {
+  margin-bottom: 0.5rem;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+footer p {
+  margin: 0;
+  color: var(--muted);
+}
