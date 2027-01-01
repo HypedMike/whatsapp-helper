@@ -8,6 +8,8 @@ import android.provider.MediaStore
 import android.provider.MediaStore.Images.Media
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
+import java.security.MessageDigest
 import java.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,6 +47,13 @@ class PhotoLibrary(private val contentResolver: ContentResolver) {
                 }
             }.sortedByDescending(Photo::takenAt)
         }
+    }
+
+    /** Identifies the picture: a copy of the photo has the same hash, an edited one doesn't. */
+    suspend fun hash(photo: Photo): String = withContext(Dispatchers.IO) {
+        val input = contentResolver.openInputStream(photo.uri)
+            ?: throw IOException("Could not open ${photo.uri}")
+        input.use { it.sha256() }
     }
 
     /** A smaller copy for the AI, without the location and other data saved in the photo. */
@@ -89,6 +98,17 @@ class PhotoLibrary(private val contentResolver: ContentResolver) {
             Media.SIZE
         )
     }
+}
+
+internal fun InputStream.sha256(): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    val buffer = ByteArray(64 * 1024)
+    while (true) {
+        val count = read(buffer)
+        if (count == -1) break
+        digest.update(buffer, 0, count)
+    }
+    return digest.digest().toHexString()
 }
 
 /** Shrinks a size so that no side is longer than [maxSide]. Never enlarges it. */

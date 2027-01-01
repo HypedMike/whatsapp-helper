@@ -115,6 +115,21 @@
     </plurals>
     <string name="media_cleaner_scanning">Scanned %1$d of %2$d</string>
     <string name="media_cleaner_keep_open">Keep the app open. You can stop and continue later.</string>
+    <string name="media_cleaner_keep_open_rescan">Keep the app open. If you stop, the remaining photos keep their old values.</string>
+    <string name="media_cleaner_rescan_all">Scan all again</string>
+    <string name="media_cleaner_rescan_choose">Choose photos to scan again</string>
+    <string name="media_cleaner_rescan_choosing">Tick the photos you want to scan again. All scanned photos in these dates are shown, whatever the filters.</string>
+    <plurals name="media_cleaner_rescan">
+        <item quantity="one">Scan %d photo again</item>
+        <item quantity="other">Scan %d photos again</item>
+    </plurals>
+    <plurals name="media_cleaner_rescan_title">
+        <item quantity="one">Scan %d photo again?</item>
+        <item quantity="other">Scan %d photos again?</item>
+    </plurals>
+    <string name="media_cleaner_rescan_message">All scanned photos in the chosen dates are sent to the AI again, and the new values replace the old ones. An online AI may charge you for it.</string>
+    <string name="media_cleaner_rescan_confirm">Scan again</string>
+    <string name="media_cleaner_select_rescan">Select %s to scan it again</string>
     <string name="media_cleaner_stop">Stop</string>
     <string name="media_cleaner_scan_error">The scan stopped because of an error.</string>
     <plurals name="media_cleaner_skipped">
@@ -159,7 +174,7 @@
     <string name="settings_sort_order">Order of files</string>
     <string name="ai_chat_title">AI chat</string>
     <string name="ai_chat_new">New chat</string>
-    <string name="ai_chat_needs_setup">To chat, first set up an AI: Ollama on your computer, or Google\'s Gemini.</string>
+    <string name="ai_chat_needs_setup">To chat, first set up an AI: Ollama on your computer, Google\'s Gemini or Anthropic\'s Claude.</string>
     <string name="ai_chat_empty">Ask anything. The chat is deleted when the app is closed.</string>
     <string name="ai_chat_message">Message</string>
     <string name="ai_chat_send">Send</string>
@@ -170,7 +185,14 @@
     <string name="ai_settings_gemini_message">Enter an API key from Google AI Studio (aistudio.google.com). The Media Cleaner and the AI chat use it, and Google may charge you for it.</string>
     <string name="ai_settings_gemini_privacy">Your photos and messages are sent to Google, including screenshots with PIN codes or documents. Without a paid plan, Google may use them to improve its products, and people may see them.</string>
     <string name="ai_settings_api_key">API key</string>
-    <string name="ai_settings_api_key_hint">It is stored in this app and only sent to Google.</string>
+    <string name="ai_settings_gemini_key_hint">It is stored in this app and only sent to Google.</string>
+    <string name="ai_provider_claude">Claude</string>
+    <string name="ai_settings_claude_message">Enter an API key from the Claude Console (platform.claude.com). The Media Cleaner and the AI chat use it, and Anthropic charges you for it. Haiku models are the cheapest.</string>
+    <string name="ai_settings_claude_privacy">Your photos and messages are sent to Anthropic, including screenshots with PIN codes or documents.</string>
+    <string name="ai_settings_claude_key_hint">It is stored in this app and only sent to Anthropic.</string>
+    <string name="ai_settings_parallel">Photos scanned at the same time: %d</string>
+    <string name="ai_settings_parallel_hint">More can be faster, but the AI may limit how much you can send. Ollama only answers several at once if your computer has enough memory. Changes apply to the next scan.</string>
+    <string name="ai_error_no_credit">Your AI account has no credit left, or reached its spending limit. Check it on the provider\'s website.</string>
     <string name="ai_error_access_denied">The AI didn\'t accept the API key. Check it in the settings.</string>
     <string name="ai_error_busy">The AI is busy, or you reached the limit of your plan. Try again later.</string>
     <string name="ai_error_refused">The AI refused to answer this.</string>

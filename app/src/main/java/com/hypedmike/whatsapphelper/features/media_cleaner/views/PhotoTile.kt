@@ -48,12 +48,16 @@ import kotlinx.coroutines.withContext
 
 private val ThumbnailSize = Size(320, 320)
 
-/** A photo with its score. Tapping it opens it, and the checkbox selects it for deletion. */
+/**
+ * A photo with its score. Tapping it opens it, and the checkbox, described by [selectLabel],
+ * selects it.
+ */
 @Composable
 internal fun PhotoTile(
     photo: Photo,
     score: PhotoScore?,
     isSelected: Boolean,
+    selectLabel: String,
     onToggle: () -> Unit,
     onOpen: () -> Unit
 ) {
@@ -66,7 +70,6 @@ internal fun PhotoTile(
                     .aspectRatio(1f)
                     .clickable(onClick = onOpen)
             )
-            val label = stringResource(R.string.media_cleaner_select, photo.name)
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -77,7 +80,7 @@ internal fun PhotoTile(
                 Checkbox(
                     checked = isSelected,
                     onCheckedChange = { onToggle() },
-                    modifier = Modifier.semantics { contentDescription = label }
+                    modifier = Modifier.semantics { contentDescription = selectLabel }
                 )
             }
         }

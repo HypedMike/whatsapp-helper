@@ -30,6 +30,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.hypedmike.whatsapphelper.R
 import com.hypedmike.whatsapphelper.features.ai.data.AiSettingsStore
 import com.hypedmike.whatsapphelper.features.ai.views.AiSettingsForm
+import com.hypedmike.whatsapphelper.features.ai.views.ParallelRequestsSetting
 import com.hypedmike.whatsapphelper.features.audio_to_text.SpeechModelsViewModel
 import com.hypedmike.whatsapphelper.features.audio_to_text.views.SpeechModelSetting
 import com.hypedmike.whatsapphelper.features.media_visualizer.MediaVisualizerViewModel
@@ -94,6 +95,12 @@ private fun AiTab() {
         current = settings,
         savedFor = store::load,
         onSave = store::save,
+        modifier = Modifier.padding(16.dp)
+    )
+    val parallelRequests by store.parallelRequests.collectAsState()
+    ParallelRequestsSetting(
+        count = parallelRequests,
+        onChange = store::saveParallelRequests,
         modifier = Modifier.padding(16.dp)
     )
 }
