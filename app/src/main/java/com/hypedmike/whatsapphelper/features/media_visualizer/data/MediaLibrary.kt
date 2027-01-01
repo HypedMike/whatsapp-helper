@@ -52,6 +52,8 @@ class MediaLibrary(
                 .map { (date, filesOfDay) -> MediaDay(date, filesOfDay) }
         }
 
+    private val fileSet by lazy { allFiles.toHashSet() }
+
     fun days(type: MediaType): List<MediaDay> = daysByType[type].orEmpty()
 
     fun files(type: MediaType, date: LocalDate): List<MediaFile> =
@@ -77,6 +79,9 @@ class MediaLibrary(
             .sortedByDescending { it.date }
             .groupBy { it.date }
     }
+
+    /** False if one of [files] is new or was changed. */
+    fun containsAll(files: List<MediaFile>): Boolean = fileSet.containsAll(files)
 
     /** Adds [newFiles], replacing the files that are already here. */
     fun plus(newFiles: List<MediaFile>): MediaLibrary =

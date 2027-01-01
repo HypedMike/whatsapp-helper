@@ -97,8 +97,9 @@ fun AppNavigation() {
     val speechModelsViewModel: SpeechModelsViewModel = viewModel()
     val mediaCleanerViewModel: MediaCleanerViewModel = viewModel()
     val aiChatViewModel: AiChatViewModel = viewModel()
-    // Look for new files every time the app is opened or comes back to the foreground.
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.refresh() }
+    // Look for new files as long as the app is visible.
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { mediaViewModel.startWatching() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { mediaViewModel.stopWatching() }
 
     val navController = rememberNavController()
     val currentEntry by navController.currentBackStackEntryAsState()
